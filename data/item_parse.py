@@ -21,7 +21,7 @@ SLOT_WORDS = {
 
 # Lines about this copy of the item and its owner (or your skill), not the item itself
 PERSONAL = re.compile(r'(is fated to you\.$|^You are fully attuned|^You sense this item is not original|'
-                      r'^This item is bound to you\.$|^This looks like it will wear out|^This armor has: The mark of|'
+                      r'^This item is bound to you\.$|^This looks like it will wear out|^This looks the same as when you put it on|^This armor has: The mark of|'
                       r'^You need your Appraisal skill raised|for a player of your level\.$|'
                       r'^Your Eternal instincts sense)')
 # Lines that say something about the item, never part of its description. They go in specials

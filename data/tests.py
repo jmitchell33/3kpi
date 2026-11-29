@@ -717,3 +717,17 @@ class CutOffNameTests(ApiTestBase):
         p = self.client.get('/api/characters/byron/').data['profile']
         self.assertEqual(p['equipment'][0]['item_id'], item.id)
         self.assertEqual(p['equipment'][1]['items'], 0)  # short names don't match on a prefix
+
+
+class SpeedoTests(ApiTestBase):
+    def test_no_weight_line_and_word_resistances(self):
+        from data import item_parse
+        out = item_parse.parse_examine([
+            '*Purple Speedo {extra-tight} (worn)', "A set of the skimpiest, tightest speedo's you've ever seen. Please",
+            "don't wear them.", 'This item is legendary and you cannot possess more than one.',
+            'The wizard is in heightened condition.', 'It has a magical glow about it.',
+            'This armor provides special defense against melee attacks.', 'This armor has the following resistances:',
+            'poor edged, poor blunt, poor fire, poor ice', 'This looks the same as when you put it on.'])
+        self.assertEqual((out['short'], out['condition'], out['type']), ('Purple Speedo {extra-tight}', 'heightened', 'a'))
+        self.assertTrue(out['legendary'] and out['smd'])
+        self.assertEqual(out['specials'], 'It has a magical glow about it.\npoor edged, poor blunt, poor fire, poor ice')
