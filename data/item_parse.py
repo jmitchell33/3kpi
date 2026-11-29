@@ -8,7 +8,7 @@ import re
 
 RESISTS = ('edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation')
 WEIGHTS = (
-    "It looks very light.", "It looks light.", "It doesn't look too heavy.", "It looks heavy.",
+    "It looks very light.", "It looks light.", "It doesn't look too heavy.", "It looks heavy.", "It looks very heavy.",
     "It would take considerable effort to lift this.", "You'll most likely herniate a disc lifting this.",
 )
 # The slots an item can have on 3kpi, and the lore Type (or examine word) that means each

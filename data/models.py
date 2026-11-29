@@ -78,6 +78,7 @@ WEIGHT_CHOICES = (
     ("It looks light.", "It looks light."),
     ("It doesn't look too heavy.", "It doesn't look too heavy."),
     ("It looks heavy.", "It looks heavy."),
+    ("It looks very heavy.", "It looks very heavy."),
     ("It would take considerable effort to lift this.", "It would take considerable effort to lift this."),
     ("You'll most likely herniate a disc lifting this.", "You'll most likely herniate a disc lifting this.")
 )
