@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { capitalize, fetchJson } from '../api'
 import { Link } from '../router'
+import { Equipment, GuildScore, Inventory, ProfileHeader, ScoreAndStats } from './CharacterProfile'
 import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
 
-// One character, opened from the Hall: their eternal powers and satchel.
-// Equipment and stats join these once 3kdb posts them.
+// One character, opened from the Hall: score, guild score and stats, what they wear and
+// carry (from apiPostCharacter), then their eternal powers and satchel.
 export default function CharacterPage({ name }) {
   const [data, setData] = useState(undefined)
   const [error, setError] = useState(null)
@@ -37,6 +38,32 @@ export default function CharacterPage({ name }) {
     <div className="page">
       {back}
       <h1 className="page-title">{capitalize(data.name)}</h1>
+      <ProfileHeader profile={data.profile} />
+
+      {data.profile ? (
+        <>
+          <section className="section">
+            <h2 className="section-title">Score and stats</h2>
+            <ScoreAndStats profile={data.profile} />
+          </section>
+          <section className="section">
+            <h2 className="section-title">Guild</h2>
+            <GuildScore profile={data.profile} />
+          </section>
+          <section className="section">
+            <h2 className="section-title">Equipment</h2>
+            <Equipment profile={data.profile} />
+          </section>
+          <section className="section">
+            <Inventory profile={data.profile} />
+          </section>
+        </>
+      ) : (
+        <section className="section">
+          <h2 className="section-title">Equipment and stats</h2>
+          <p className="room-empty">Nothing posted yet. Run apiPostCharacter on this character.</p>
+        </section>
+      )}
 
       <section className="section">
         <h2 className="section-title">Eternal powers</h2>
@@ -50,11 +77,6 @@ export default function CharacterPage({ name }) {
         {data.satchel.length
           ? <SatchelTable rows={data.satchel} />
           : <p className="room-empty">No satchel posted. Run apiPostSatchel on this character.</p>}
-      </section>
-
-      <section className="section section-soon">
-        <h2 className="section-title">Equipment and stats</h2>
-        <p className="room-empty">Coming soon, once 3kdb posts them.</p>
       </section>
     </div>
   )

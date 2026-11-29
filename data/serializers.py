@@ -65,3 +65,25 @@ class SatchelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Crafting_Satchel
         fields = ('id', 'character', 'component', 'quantity', 'component_quality')
+
+
+class CharacterEquipmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CharacterEquipment
+        fields = ('slot', 'item')
+
+
+class CharacterInventorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CharacterInventory
+        fields = ('quantity', 'name', 'kept', 'state')
+
+
+class CharacterSerializer(serializers.ModelSerializer):
+    """A character's score and stats, with their equipment and inventory."""
+    equipment = CharacterEquipmentSerializer(many=True, read_only=True)
+    inventory = CharacterInventorySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Character
+        exclude = ('id',)

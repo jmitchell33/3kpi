@@ -424,8 +424,8 @@ class CharacterTests(ApiTestBase):
         res = self.client.get('/api/characters/')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data, [
-            {'name': 'byron', 'has_eternal_powers': True, 'satchel_entries': 3},
-            {'name': 'toren', 'has_eternal_powers': True, 'satchel_entries': 0},
+            {'name': 'byron', 'has_eternal_powers': True, 'satchel_entries': 3, 'level': None, 'guild': ''},
+            {'name': 'toren', 'has_eternal_powers': True, 'satchel_entries': 0, 'level': None, 'guild': ''},
         ])
 
     def test_one_character(self):
@@ -441,6 +441,107 @@ class CharacterTests(ApiTestBase):
     def test_unknown_character(self):
         self.assertEqual(self.client.get('/api/characters/nobody/').status_code, 404)
 
-    def test_read_only(self):
+    def test_no_profile_yet(self):
+        self.assertIsNone(self.client.get('/api/characters/toren/').data['profile'])
+
+
+class CharacterPostTests(ApiTestBase):
+    """apiPostCharacter: score fields plus the raw stats, eq and i lines, as 3kdb trims them."""
+
+    STATS = ['Ability Stats for Byron', 'Stat           Value  Real  Adj', '-------------------------------',
+             'Strength     :   303  (275) +28', 'Dexterity    :   399  (275) +124', 'Max HP       :  8450  (4094) +4356']
+    EQ = ['Wielded:      The Rod of Lordly Might', 'On fingers:   Ring of Spite, tiger\'s eye (malevolent)',
+          'Ceramic Ring of Pickling', 'Ring of Hearts', 'Unknown:      Zelligar\'s Headband -=|[.oOo.]|=-',
+          'Resistances:  High  High  High  Low']
+    INV = ['# Item', '-- -------------------------------------------------------------',
+           '11 A Nasty Turkey Waddle.', '1 *Gauntlets of Blood (worn on hands).',
+           '1 *Balangool Armour (Bright Green Aura) (gemchanted with legendary major',
+           'insight) (worn adhered to skin).', '2 *holy torch (lit).',
+           '81050 coins (weightless)', 'You are collapsing under your load.']
+
+    def body(self, **extra):
+        b = {'name': 'Byron', 'has_score': '1', 'level': '150', 'level_title': 'the Legend', 'guild': 'Bard',
+             'guild_level': '45', 'kills': '1,234', 'deaths': '7', 'explore': '42.5%'}
+        b.update({f'stats_{n}': line for n, line in enumerate(self.STATS, 1)})
+        b.update({f'eq_{n}': line for n, line in enumerate(self.EQ, 1)})
+        b.update({f'inv_{n}': line for n, line in enumerate(self.INV, 1)})
+        b.update(extra)
+        return b
+
+    def test_post_and_read_back(self):
         self.auth()
-        self.assertEqual(self.client.post('/api/characters/', {'name': 'x'}, format='json').status_code, 405)
+        res = self.client.post('/api/characters/', self.body(), format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data['parts'], ['score', 'stats', 'equipment (5)', 'inventory (4)'])
+
+        page = self.client.get('/api/characters/byron/').data
+        p = page['profile']
+        self.assertEqual((p['level'], p['guild'], p['kills'], p['deaths']), (150, 'Bard', 1234, 7))
+        self.assertEqual((p['strength'], p['strength_real'], p['max_hp'], p['max_hp_real']), (303, 275, 8450, 4094))
+        self.assertEqual(p['resistances'], 'High High High Low')
+        self.assertEqual([e['slot'] for e in p['equipment']], ['Wielded', 'On fingers', 'On fingers', 'On fingers', 'Unknown'])
+        self.assertEqual(p['inventory'][2], {'quantity': 1, 'name': 'Balangool Armour (Bright Green Aura) (gemchanted with legendary major insight)', 'kept': True, 'state': 'worn adhered to skin'})
+        self.assertEqual(p['inventory'][3]['state'], 'lit')
+        self.assertEqual((p['coins'], p['encumbrance']), (81050, 'collapsing under your load'))
+        listed = self.client.get('/api/characters/').data
+        self.assertEqual((listed[0]['name'], listed[0]['level'], listed[0]['guild']), ('byron', 150, 'Bard'))
+
+    def test_a_new_eq_replaces_the_old(self):
+        self.auth()
+        self.client.post('/api/characters/', self.body(), format='json')
+        res = self.client.post('/api/characters/', {'name': 'byron', 'eq_1': 'Head:         A paper hat'}, format='json')
+        self.assertEqual((res.status_code, res.data['parts']), (200, ['equipment (1)']))
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'], [{'slot': 'Head', 'item': 'A paper hat'}])
+        # Parts not posted are kept
+        self.assertEqual((p['strength'], len(p['inventory'])), (303, 4))
+
+    def test_needs_a_token_and_a_name(self):
+        self.assertEqual(self.client.post('/api/characters/', self.body(), format='json').status_code, 401)
+        self.auth()
+        self.assertEqual(self.client.post('/api/characters/', {'level': 1}, format='json').status_code, 400)
+
+
+class ScoreAndGuildScoreTests(ApiTestBase):
+    SCORE = [
+        'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)',
+        'Str: 321 (275)  Level    : Avatar (142)          Exp    : 11,444,046,127,104',
+        'Wis: 444 (275)  Guild    : Bard (101)            Bank   : 149,683,108',
+        'Hps  :  8000 / 7940  Deaths   : 2636             You are: Extremely drunk',
+        'Sps  :  3834 / 3873  Kills    : 633949           You are: Able to drink tons',
+        'Resistances:   High  High  High',
+    ]
+    GS = [
+        '--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=',
+        '-= Byron the Blade of the Celestial Harmonies                            =-',
+        '-=                                                                       =-',
+        '-=  Guild Level  : 101  Luck: 6   GXP : 1,018,472,368   GXP/hr : 57,034  =-',
+        '-=  Alacrity       : 14/14(-)         Harmony        : 90/90(-)          =-',
+        '--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=',
+    ]
+
+    def test_score_lines_fill_the_profile(self):
+        self.auth()
+        body = {'name': 'byron', **{f'score_{n}': l for n, l in enumerate(self.SCORE, 1)},
+                **{f'gs_{n}': l for n, l in enumerate(self.GS, 1)}}
+        res = self.client.post('/api/characters/', body, format='json')
+        self.assertEqual(res.data['parts'], ['score', 'guild score'])
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['title'], 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)')
+        self.assertEqual((p['level'], p['level_title'], p['guild'], p['guild_level'], p['kills'], p['deaths']),
+                         (142, 'Avatar', 'Bard', '101', 633949, 2636))
+        details = p['score_details']
+        self.assertIn(['Exp', '11,444,046,127,104'], details)
+        self.assertEqual([v for k, v in details if k == 'You are'], ['Extremely drunk', 'Able to drink tons'])
+        self.assertEqual(p['guild_score']['title'], 'Byron the Blade of the Celestial Harmonies')
+        self.assertEqual(p['guild_score']['fields'][:3], [['Guild Level', '101'], ['Luck', '6'], ['GXP', '1,018,472,368']])
+        self.assertIn(['Harmony', '90/90(-)'], p['guild_score']['fields'])
+
+    def test_my_score_wins_over_the_lines(self):
+        # What 3kdb's score.tin read (has_score) is kept, the lines only fill gaps
+        self.auth()
+        body = {'name': 'byron', 'has_score': '1', 'level': '150', 'guild': 'Bard', 'guild_level': '102',
+                **{f'score_{n}': l for n, l in enumerate(self.SCORE, 1)}}
+        self.client.post('/api/characters/', body, format='json')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual((p['level'], p['guild_level'], p['kills']), (150, '102', 633949))

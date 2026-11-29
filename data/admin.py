@@ -63,3 +63,22 @@ class EternalPowersAdmin(admin.ModelAdmin):
 
 
 admin.site.register(models.Monster_AttackType)
+
+
+class EquipmentInline(admin.TabularInline):
+    model = models.CharacterEquipment
+    extra = 0
+    fields = ('position', 'slot', 'item')
+
+
+class InventoryInline(admin.TabularInline):
+    model = models.CharacterInventory
+    extra = 0
+    fields = ('position', 'quantity', 'name', 'kept', 'state')
+
+
+@admin.register(models.Character)
+class CharacterAdmin(admin.ModelAdmin):
+    list_display = ('name', 'level', 'guild', 'score_updated', 'stats_updated', 'equipment_updated', 'inventory_updated')
+    search_fields = ('name', 'guild')
+    inlines = (EquipmentInline, InventoryInline)

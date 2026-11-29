@@ -1,14 +1,15 @@
 import json
+import re
 
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
-from . import models, serializers
+from . import character_parse, models, serializers
 
 
 def _payload(request):
@@ -333,12 +334,13 @@ QUALITIES = ('legendary', 'superior', 'good', 'average', 'poor')
 
 
 class CharacterDetail(viewsets.ViewSet):
-    """The characters 3kpi has data for, taken from their eternal powers and satchels.
+    """The characters 3kpi has data for: from apiPostCharacter, eternal powers and satchels.
 
     /api/characters/ lists them. /api/characters/<name>/ is one character's page:
-    their eternal powers, and their satchel with one row per component (a count
-    for each quality, and the component's levels). Names match without regard
-    to case.
+    their profile (score, stats, equipment, inventory), eternal powers, and their
+    satchel with one row per component (a count for each quality, and the
+    component's levels). Names match without regard to case. A POST is
+    3kdb's apiPostCharacter.
     """
     lookup_value_regex = r'[^/]+'
 
@@ -347,11 +349,115 @@ class CharacterDetail(viewsets.ViewSet):
         satchel = dict(
             models.Crafting_Satchel.objects.values('character').annotate(n=Count('id')).values_list('character', 'n')
         )
-        names = sorted(eternal | set(satchel), key=str.lower)
+        profiles = {c.name: c for c in models.Character.objects.all()}
+        names = sorted(eternal | set(satchel) | set(profiles), key=str.lower)
         return Response([
-            {'name': name, 'has_eternal_powers': name in eternal, 'satchel_entries': satchel.get(name, 0)}
+            {
+                'name': name,
+                'has_eternal_powers': name in eternal,
+                'satchel_entries': satchel.get(name, 0),
+                'level': profiles[name].level if name in profiles else None,
+                'guild': profiles[name].guild if name in profiles else '',
+            }
             for name in names
         ])
+
+    # apiPostCharacter: each part it carries (the score fields, and stats_N, eq_N and inv_N
+    # lines) replaces what's stored for that part. Equipment and inventory are replaced as
+    # a whole, so they always show what the character has now
+    def create(self, request, *args, **kwargs):
+        if not (request.user and request.user.is_authenticated):
+            raise NotAuthenticated()
+        data = _payload(request)
+        name = str(data.get('name', '')).strip().lower()
+        if not name:
+            raise ValidationError({'name': ['This field is required.']})
+        now = timezone.now()
+        parts = []
+
+        with transaction.atomic():
+            character, created = models.Character.objects.get_or_create(name=name)
+
+            if str(data.get('has_score', '')) == '1':
+                for field in ('level_title', 'guild', 'guild_level', 'status', 'age', 'explore', 'circle'):
+                    setattr(character, field, str(data.get(field, '')).strip()[:100])
+                for field in ('level', 'kills', 'deaths'):
+                    try:
+                        setattr(character, field, int(str(data.get(field, '')).replace(',', '')))
+                    except ValueError:
+                        setattr(character, field, None)
+                character.score_updated = now
+                parts.append('score')
+
+            score_lines = character_parse.numbered(data, 'score')
+            if score_lines:
+                title, details = character_parse.parse_score(score_lines)
+                character.title = title[:255]
+                character.score_details = details
+                found = dict(details)
+                # Fill in what 3kdb's my[score] didn't send
+                level = re.match(r'(.*?)\s*\((\d+)\)$', found.get('Level', ''))
+                if level and not character.level:
+                    character.level_title, character.level = level.group(1), int(level.group(2))
+                guild = re.match(r'(.*?)\s*\(([^()]+)\)$', found.get('Guild', ''))
+                if guild and not character.guild:
+                    character.guild, character.guild_level = guild.group(1), guild.group(2)
+                for label, field in (('Age', 'age'), ('Status', 'status'), ('Expl', 'explore')):
+                    if found.get(label) and not getattr(character, field):
+                        setattr(character, field, found[label][:100])
+                for label, field in (('Kills', 'kills'), ('Deaths', 'deaths')):
+                    if found.get(label) and getattr(character, field) is None:
+                        try:
+                            setattr(character, field, int(found[label].replace(',', '')))
+                        except ValueError:
+                            pass
+                character.score_updated = now
+                if 'score' not in parts:
+                    parts.append('score')
+
+            gs_lines = character_parse.numbered(data, 'gs')
+            if gs_lines:
+                character.guild_score = character_parse.parse_guild_score(gs_lines)
+                character.guild_score_updated = now
+                parts.append('guild score')
+
+            stats = character_parse.parse_stats(character_parse.numbered(data, 'stats'))
+            if stats:
+                for field, value in stats.items():
+                    setattr(character, field, value)
+                character.stats_updated = now
+                parts.append('stats')
+
+            eq_lines = character_parse.numbered(data, 'eq')
+            if eq_lines:
+                items, resistances = character_parse.parse_equipment(eq_lines)
+                character.equipment.all().delete()
+                models.CharacterEquipment.objects.bulk_create([
+                    models.CharacterEquipment(character=character, position=n, slot=slot[:50], item=item[:255])
+                    for n, (slot, item) in enumerate(items, 1)
+                ])
+                character.resistances = resistances[:255]
+                character.equipment_updated = now
+                parts.append(f'equipment ({len(items)})')
+
+            inv_lines = character_parse.numbered(data, 'inv')
+            if inv_lines:
+                items, coins, encumbrance = character_parse.parse_inventory(inv_lines)
+                character.inventory.all().delete()
+                models.CharacterInventory.objects.bulk_create([
+                    models.CharacterInventory(character=character, position=n, quantity=it['quantity'],
+                                              name=it['name'][:255], kept=it['kept'], state=it['state'][:100])
+                    for n, it in enumerate(items, 1)
+                ])
+                character.coins = coins
+                character.encumbrance = encumbrance[:100]
+                character.inventory_updated = now
+                parts.append(f'inventory ({len(items)})')
+
+            character.save()
+
+        body = {'status': 'created' if created else 'updated', 'id': character.pk, 'parts': parts}
+        return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def retrieve(self, request, pk=None):
         eternal = models.Eternal_Powers.objects.filter(character__iexact=pk).first()
@@ -359,7 +465,8 @@ class CharacterDetail(viewsets.ViewSet):
             models.Crafting_Satchel.objects.filter(character__iexact=pk)
             .select_related('component').order_by('component__component_name')
         )
-        if eternal is None and not rows:
+        profile = models.Character.objects.filter(name__iexact=pk).prefetch_related('equipment', 'inventory').first()
+        if eternal is None and not rows and profile is None:
             raise NotFound(f"No character named '{pk}'")
 
         satchel = {}
@@ -375,8 +482,10 @@ class CharacterDetail(viewsets.ViewSet):
                 entry[row.component_quality] += row.quantity or 0
             entry['total'] += row.quantity or 0
 
+        name = profile.name if profile else eternal.character if eternal else rows[0].character
         return Response({
-            'name': eternal.character if eternal else rows[0].character,
+            'name': name,
+            'profile': serializers.CharacterSerializer(profile).data if profile else None,
             'eternal_powers': serializers.EternalPowersSerializer(eternal).data if eternal else None,
             'satchel': list(satchel.values()),
         })

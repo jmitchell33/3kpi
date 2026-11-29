@@ -333,3 +333,104 @@ class Eternal_Powers(models.Model):
 
     def __str__(self):
         return self.character
+
+
+STATS = ('strength', 'dexterity', 'wisdom', 'intelligence', 'constitution', 'charisma', 'max_hp', 'max_sp')
+
+
+class Character(models.Model):
+    """A character's score, guild score, stats, equipment and inventory, from 3kdb's apiPostCharacter.
+
+    Each part has its own updated time, since a post can carry only some parts.
+    The text fields are kept as the game shows them (explore 1,234, age 12 days).
+    """
+    name = models.CharField(max_length=64, unique=True)
+
+    # From score
+    level = models.IntegerField(null=True, blank=True)
+    level_title = models.CharField(max_length=100, blank=True)
+    guild = models.CharField(max_length=100, blank=True)
+    guild_level = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=100, blank=True)
+    age = models.CharField(max_length=100, blank=True)
+    explore = models.CharField(max_length=50, blank=True)
+    kills = models.IntegerField(null=True, blank=True)
+    deaths = models.IntegerField(null=True, blank=True)
+    circle = models.CharField(max_length=50, blank=True)
+    # The rest of score as the game shows it: the title line, and every label and value
+    # in order ([["Exp", "11,444,046,127,104"], ["Bank", "149,683,108"], ...])
+    title = models.CharField(max_length=255, blank=True)
+    score_details = models.JSONField(default=list, blank=True)
+    score_updated = models.DateTimeField(null=True, blank=True)
+
+    # From guild score (gs): {"title": ..., "fields": [["Guild Level", "101"], ...]}.
+    # Each guild lays it out its own way, so it's kept as label and value pairs
+    guild_score = models.JSONField(default=dict, blank=True)
+    guild_score_updated = models.DateTimeField(null=True, blank=True)
+
+    # From stats: the value with everything on, and the real (base) value
+    strength = models.IntegerField(null=True, blank=True)
+    strength_real = models.IntegerField(null=True, blank=True)
+    dexterity = models.IntegerField(null=True, blank=True)
+    dexterity_real = models.IntegerField(null=True, blank=True)
+    wisdom = models.IntegerField(null=True, blank=True)
+    wisdom_real = models.IntegerField(null=True, blank=True)
+    intelligence = models.IntegerField(null=True, blank=True)
+    intelligence_real = models.IntegerField(null=True, blank=True)
+    constitution = models.IntegerField(null=True, blank=True)
+    constitution_real = models.IntegerField(null=True, blank=True)
+    charisma = models.IntegerField(null=True, blank=True)
+    charisma_real = models.IntegerField(null=True, blank=True)
+    max_hp = models.IntegerField(null=True, blank=True)
+    max_hp_real = models.IntegerField(null=True, blank=True)
+    max_sp = models.IntegerField(null=True, blank=True)
+    max_sp_real = models.IntegerField(null=True, blank=True)
+    stats_updated = models.DateTimeField(null=True, blank=True)
+
+    # From eq: the Resistances line (High High ...)
+    resistances = models.CharField(max_length=255, blank=True)
+    equipment_updated = models.DateTimeField(null=True, blank=True)
+
+    # From the end of the inventory: 81050 coins, and the load line (You are collapsing under your load)
+    coins = models.BigIntegerField(null=True, blank=True)
+    encumbrance = models.CharField(max_length=100, blank=True)
+    inventory_updated = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class CharacterEquipment(models.Model):
+    """One thing worn or wielded, from eq. Replaced as a set on each post."""
+    character = models.ForeignKey(Character, related_name='equipment', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField()
+    slot = models.CharField(max_length=50)
+    item = models.CharField(max_length=255)
+
+    class Meta:
+        ordering = ['position']
+
+    def __str__(self):
+        return f'{self.slot}: {self.item}'
+
+
+class CharacterInventory(models.Model):
+    """One line of the inventory (i). Replaced as a set on each post.
+
+    kept is the * the game puts in front of kept items. state is the part in
+    brackets at the end that says how it's used (worn, wielded, worn on hands).
+    """
+    character = models.ForeignKey(Character, related_name='inventory', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField(default=1)
+    name = models.CharField(max_length=255)
+    kept = models.BooleanField(default=False)
+    state = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ['position']
+        verbose_name_plural = 'character inventory'
+
+    def __str__(self):
+        return f'{self.quantity} {self.name}'
+

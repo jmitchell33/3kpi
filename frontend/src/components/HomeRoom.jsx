@@ -35,7 +35,9 @@ export default function HomeRoom() {
         )}
         {characters && characters.map(c => (
           <Link key={c.name} to={`/character/${encodeURIComponent(c.name)}`} className="room-player">
-            <span className="room-player-name">{capitalize(c.name)}</span> is standing here.
+            <span className="room-player-name">{capitalize(c.name)}</span>
+            {c.guild ? ` the ${c.guild}` : ''}
+            {c.level ? ` (level ${c.level})` : ''} is standing here.
             <span className="room-player-tags">
               {c.has_eternal_powers && <span className="tag">eternal powers</span>}
               {c.satchel_entries > 0 && <span className="tag">satchel</span>}

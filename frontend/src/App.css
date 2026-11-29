@@ -402,3 +402,43 @@ table.satchel tfoot td { border-top: 1px solid var(--border); font-weight: 700; 
   .section { padding: 1rem; }
   .search { min-width: 0; flex: 1; }
 }
+
+/* ---------- Character profile ---------- */
+
+.profile-header { margin-top: -0.5rem; }
+.profile-title { color: var(--room-title); font-style: italic; }
+.sub-title { font-size: 0.95rem; color: var(--text); margin-bottom: 0.5rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+.updated { font-weight: 400; }
+
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.5rem 1rem; }
+.facts dt { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.facts dd { font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+table.stats { min-width: 0; width: 100%; }
+table.stats th, table.stats td { padding: 0.35rem 0.6rem; }
+table.stats .col-text { text-align: left; }
+table.stats .col-num { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-value { font-weight: 700; }
+.bonus-up { color: var(--unlocked); }
+.bonus-down { color: #f87171; }
+
+.equipment { display: flex; flex-direction: column; }
+.equipment > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: 0.3rem 0; border-top: 1px solid var(--border); }
+.equipment > div.same-slot { border-top: none; padding-top: 0; }
+.equipment dt { color: var(--text-muted); font-size: 0.85rem; }
+.equipment dd { overflow-wrap: anywhere; }
+.resist { margin-top: 0.75rem; }
+
+table.inventory { min-width: 100%; }
+table.inventory .col-text { text-align: left; white-space: normal; }
+table.inventory .col-num { text-align: right; width: 3rem; font-variant-numeric: tabular-nums; }
+.kept { color: var(--legendary); }
+.item-state { color: var(--text-muted); white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .equipment > div { grid-template-columns: 6.5rem 1fr; gap: 0.6rem; }
+}
+.score-title { color: var(--room-title); margin-bottom: 0.6rem; font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; }
+.facts-wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
