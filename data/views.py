@@ -1,6 +1,9 @@
 import json
 
 from django.db import IntegrityError, transaction
+from django.db.models import Count, F, Sum, Value
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -22,6 +25,10 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
     the map vnum in roomID and (for items) the monster short in monster_short.
     A name that matches nothing leaves that parent empty and adds a warning to
     the response, so the record is still saved.
+
+    A room number that isn't stored yet is added with just its number and area,
+    so a monster posted on its own still records where it was seen. A later
+    post of the room fills in the rest.
     """
     warnings = []
 
@@ -39,15 +46,20 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
         data[room_field] = None
         if vnum not in (None, ''):
             try:
-                room = models.Room.objects.filter(roomID=int(vnum)).first()
+                number = int(vnum)
             except (TypeError, ValueError):
-                room = None
                 warnings.append(f"roomID '{vnum}' is not a number")
             else:
-                if room:
-                    data[room_field] = room.pk
-                else:
-                    warnings.append(f"No room with roomID {vnum}")
+                room = models.Room.objects.filter(roomID=number).first()
+                if room is None:
+                    try:
+                        with transaction.atomic():
+                            room = models.Room.objects.create(roomID=number, parent_area_id=data['parent_area'])
+                        warnings.append(f"Room {number} wasn't stored yet, added it with just its number")
+                    except IntegrityError:
+                        # Another post added it a moment ago
+                        room = models.Room.objects.get(roomID=number)
+                data[room_field] = room.pk
 
     if monster:
         short = data.get('monster_short')
@@ -100,6 +112,29 @@ def _save_or_merge(serializer, model):
     return existing, False
 
 
+def _record_sighting(mob, room_id, copies):
+    """Note that mob was seen in the room: a new sighting, or one more on the existing one."""
+    if not room_id:
+        return
+    try:
+        copies = max(1, int(copies or 1))
+    except (TypeError, ValueError):
+        copies = 1
+    try:
+        with transaction.atomic():
+            sighting, created = models.MonsterSighting.objects.get_or_create(
+                monster=mob, room_id=room_id, defaults={'most_at_once': copies})
+    except IntegrityError:
+        # Another post made it a moment ago
+        sighting, created = models.MonsterSighting.objects.get(monster=mob, room_id=room_id), False
+    if not created:
+        models.MonsterSighting.objects.filter(pk=sighting.pk).update(
+            times_seen=F('times_seen') + 1,
+            most_at_once=Greatest('most_at_once', Value(copies)),
+            last_seen=timezone.now(),
+        )
+
+
 def _result(instance, created, warnings=()):
     """The short reply 3kdb shows or logs after a post."""
     body = {'status': 'created' if created else 'updated', 'id': instance.pk}
@@ -140,16 +175,33 @@ class ItemDetail(viewsets.ModelViewSet):
 
 
 class MonsterDetail(viewsets.ModelViewSet):
-    queryset = models.Monster.objects.all()
     serializer_class = serializers.MonsterSerializer
 
-    # The same monster posted again (same area, name and description) updates where it was seen
+    # Every monster comes with how many rooms it's been seen in and how many times in all.
+    # One monster (/api/monster/<id>/) also lists those rooms
+    def get_queryset(self):
+        mobs = models.Monster.objects.annotate(
+            rooms_seen=Count('sightings', distinct=True),
+            times_seen=Coalesce(Sum('sightings__times_seen'), 0),
+        ).order_by('id')
+        if self.action == 'retrieve':
+            mobs = mobs.prefetch_related('sightings__room__parent_area')
+        return mobs
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return serializers.MonsterDetailSerializer
+        return serializers.MonsterSerializer
+
+    # The same monster posted again (same area, name and description) updates where it was seen.
+    # Each post from a room is a sighting there. copies is how many of it the room had
     def create(self, request, *args, **kwargs):
         data = _payload(request)
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         mob, created = _save_or_merge(serializer, models.Monster)
+        _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
 
 

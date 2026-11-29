@@ -22,11 +22,34 @@ class RoomSerializer(serializers.ModelSerializer):
         model = Room
         fields = ('id', 'roomID', 'parent_area', 'room_short', 'room_exits', 'room_long')
 
+class MonsterSightingSerializer(serializers.ModelSerializer):
+    """A room a monster was seen in, with enough about the room to show it."""
+    roomID = serializers.IntegerField(source='room.roomID', read_only=True)
+    room_short = serializers.CharField(source='room.room_short', read_only=True)
+    area = serializers.CharField(source='room.parent_area.name', default=None, read_only=True)
+
+    class Meta:
+        model = MonsterSighting
+        fields = ('room', 'roomID', 'room_short', 'area', 'times_seen', 'most_at_once', 'first_seen', 'last_seen')
+
+
 class MonsterSerializer(serializers.ModelSerializer):
+    # How widely it's been seen: the number of rooms, and the sightings across all of them
+    rooms_seen = serializers.IntegerField(read_only=True)
+    times_seen = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Monster
-        fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler')
+        fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler',
+                  'rooms_seen', 'times_seen')
+
+
+class MonsterDetailSerializer(MonsterSerializer):
+    """One monster, with every room it's been seen in (most-seen first)."""
+    sightings = MonsterSightingSerializer(many=True, read_only=True)
+
+    class Meta(MonsterSerializer.Meta):
+        fields = MonsterSerializer.Meta.fields + ('sightings',)
 
 class MonsterAttackSerializer(serializers.ModelSerializer):
     class Meta:
