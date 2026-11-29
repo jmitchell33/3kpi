@@ -3,6 +3,8 @@ import { Link } from '../router'
 import { capitalize, fetchAllPages, fetchJson } from '../api'
 
 const QUALITIES = ['legendary', 'superior', 'good', 'average', 'poor']
+const KIND_LABELS = { gem: 'Gems', blacksmith: 'Blacksmith' }
+const kindLabel = k => KIND_LABELS[k] || capitalize(k)
 
 // The crafting bench: pick something to craft and a quality, and see which characters'
 // satchels hold each piece it needs, and who could make it alone.
@@ -56,7 +58,7 @@ export default function BenchPage() {
             {kinds.length > 1 && (
               <select className="search search-level" value={kind} onChange={e => setKind(e.target.value)} aria-label="Kind">
                 <option value="">Everything</option>
-                {kinds.map(k => <option key={k} value={k}>{capitalize(k)}s</option>)}
+                {kinds.map(k => <option key={k} value={k}>{kindLabel(k)}</option>)}
               </select>
             )}
             <input className="search" type="search" placeholder="Name, effect or ingredient" value={search}
@@ -73,7 +75,7 @@ export default function BenchPage() {
                   <li key={r.id}>
                     <button className={`recipe ${picked === r.id ? 'recipe-picked' : ''}`} onClick={() => setPicked(r.id)}>
                       <span className="recipe-name">{r.name}</span>
-                      <span className="recipe-meta">{r.min_level}–{r.max_level}{r.effect ? ` · ${r.effect}` : ''}</span>
+                      <span className="recipe-meta">{r.min_level}–{r.max_level}{r.effect ? ` · ${r.effect}` : ''}{!kind && kinds.length > 1 ? ` · ${kindLabel(r.kind)}` : ''}</span>
                     </button>
                   </li>
                 ))}
@@ -98,7 +100,7 @@ function BenchResult({ bench, quality, setQuality, orBetter, setOrBetter }) {
     <>
       <h2 className="section-title">{recipe.name}</h2>
       <p className="section-note">
-        {capitalize(recipe.kind)}, levels {recipe.min_level}–{recipe.max_level}{recipe.effect ? `, ${recipe.effect}` : ''}
+        {kindLabel(recipe.kind)}, levels {recipe.min_level}–{recipe.max_level}{recipe.effect ? `, ${recipe.effect}` : ''}
       </p>
       <div className="table-tools">
         <select className="search search-level" value={quality} onChange={e => setQuality(e.target.value)} aria-label="Quality">
@@ -132,7 +134,12 @@ function BenchResult({ bench, quality, setQuality, orBetter, setOrBetter }) {
                 </tr>
               </thead>
               <tbody>
-                {ingredients.map(i => (
+                {ingredients.map(i => i.any_gem ? (
+                  <tr key={i.component}>
+                    <td className="col-text">{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.name}</td>
+                    <td colSpan={characters.length + 1} className="col-text section-note">Any {i.name} you've crafted. Not in satchels, so not counted.</td>
+                  </tr>
+                ) : (
                   <tr key={i.component}>
                     <td className="col-text">{i.quantity > 1 ? `${i.quantity} × ` : ''}{i.name}</td>
                     {characters.map(c => {

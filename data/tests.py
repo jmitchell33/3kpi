@@ -957,6 +957,7 @@ class BenchTests(ApiTestBase):
 
     def test_recipes_loaded(self):
         self.assertEqual(models.Recipe.objects.filter(kind='gem').count(), 173)
+        self.assertEqual(models.Recipe.objects.filter(kind='blacksmith').count(), 285)
         self.assertEqual([i.name for i in self.recipe.ingredients.all()], ['Aquamarine', 'Aquamarine Dust', 'Fragment of Light'])
         res = self.client.get('/api/recipes/?kind=gem&search=might&level=3')
         self.assertIn('Minor Might', [r['name'] for r in res.data['results']])
@@ -979,6 +980,14 @@ class BenchTests(ApiTestBase):
         self.assertEqual(exact['ingredients'][1]['by_character']['toren']['usable'], 0)
         self.assertEqual(better['ingredients'][1]['by_character']['toren']['usable'], 1)
         self.assertEqual(better['counts_as'], ['legendary', 'superior'])
+
+    def test_any_gem_is_named_not_counted(self):
+        spear = models.Recipe.objects.get(kind='blacksmith', name='2-Handed Iron Spear')
+        self.assertEqual([(i.quantity, i.component) for i in spear.ingredients.all()],
+                         [(5, 'iron bar'), (1, 'aquamarine dust'), (3, 'bronze shards'), (2, 'fragment of rejuvenation'), (1, 'minor gem')])
+        res = self.client.get(f'/api/bench/{spear.id}/').data
+        self.assertTrue(res['ingredients'][-1]['any_gem'])
+        self.assertNotIn('by_character', res['ingredients'][-1])
 
     def test_bad_quality(self):
         self.assertEqual(self.client.get(f'/api/bench/{self.recipe.id}/?quality=shiny').status_code, 400)

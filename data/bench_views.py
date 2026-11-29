@@ -15,6 +15,10 @@ from . import models
 # Best first. "Or better" for good counts legendary, superior and good
 QUALITIES = ['legendary', 'superior', 'good', 'average', 'poor']
 
+# Blacksmith recipes can call for "1 minor gem": any gem you've crafted of that tier. Those
+# aren't satchel components, so the bench names them but doesn't count them
+ANY_GEM = {'minor gem', 'standard gem', 'major gem'}
+
 
 class IngredientSerializer(serializers.ModelSerializer):
     class Meta:
@@ -59,7 +63,7 @@ class Bench(APIView):
         counts_as = QUALITIES[:QUALITIES.index(quality) + 1] if or_better else [quality]
 
         ingredients = list(recipe.ingredients.all())
-        wanted = {i.component for i in ingredients}
+        wanted = {i.component for i in ingredients} - ANY_GEM
         rows = models.Crafting_Satchel.objects.filter(component__component_name__in=wanted).select_related('component')
         held = {}  # component -> character -> quality -> count
         for row in rows:
@@ -70,6 +74,9 @@ class Bench(APIView):
 
         out, short = [], {c: [] for c in characters}
         for ing in ingredients:
+            if ing.component in ANY_GEM:
+                out.append({'name': ing.name, 'component': ing.component, 'quantity': ing.quantity, 'any_gem': True})
+                continue
             by_character = {}
             for char in characters:
                 per = held.get(ing.component, {}).get(char, {q: 0 for q in QUALITIES})
@@ -79,7 +86,7 @@ class Bench(APIView):
                     short[char].append(ing.name)
             out.append({
                 'name': ing.name, 'component': ing.component, 'quantity': ing.quantity,
-                'by_character': by_character,
+                'any_gem': False, 'by_character': by_character,
                 'total_usable': sum(v['usable'] for v in by_character.values()),
             })
 
@@ -94,5 +101,5 @@ class Bench(APIView):
             'makers': [c for c in characters if not short[c]],
             'short': short,
             # Enough between all of them, if items were moved to one character
-            'enough_together': all(i['total_usable'] >= i['quantity'] for i in out),
+            'enough_together': all(i['total_usable'] >= i['quantity'] for i in out if not i['any_gem']),
         })
