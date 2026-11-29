@@ -828,3 +828,43 @@ class SmdTests(ApiTestBase):
         item = models.Item.objects.create(short='A cloak')
         res = self.client.patch(f'/api/item/{item.id}/', {'smd': 3.5}, format='json')
         self.assertEqual((res.status_code, res.data['smd']), (200, '3.5'))
+
+
+class EditFoundAndLoreTests(ApiTestBase):
+    """The site's editor: where an item was found, by name, and its lore."""
+
+    def setUp(self):
+        super().setUp()
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        self.item = models.Item.objects.create(short='A rusty axe')
+        self.zombie = models.Monster.objects.create(short='A zombie', parent_area=self.area)
+
+    def test_found_by_name(self):
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'area_name': 'mystic forest', 'room_vnum': '1234',
+                                                               'monster_name': 'A Zombie'}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual((res.data['area'], res.data['roomID'], res.data['monster']), ('Mystic Forest', 1234, 'A zombie'))
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'room_vnum': '', 'monster_name': ''}, format='json')
+        self.assertEqual((res.data['roomID'], res.data['monster'], res.data['area']), (None, None, 'Mystic Forest'))
+
+    def test_unknown_names_are_refused(self):
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'area_name': 'Atlantis', 'room_vnum': '99'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('area_name', res.data)
+        self.assertIn('room_vnum', res.data)
+
+    def test_several_monsters_need_a_number(self):
+        other = models.Monster.objects.create(short='A zombie', description='On fire.', parent_area=self.area)
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'monster_name': 'A zombie'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn(f'#{other.id}', str(res.data['monster_name']))
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'monster_name': f'#{other.id}'}, format='json')
+        self.assertEqual((res.status_code, res.data['parent_monster']), (200, other.id))
+
+    def test_lore(self):
+        lore = {'type': 'mace', 'value': 'cheap', 'quality': ['It is fine.'], 'breakdown': [['Blunt', '100']],
+                'enhancements': [['Hit Bonus', '+50 to attack rolls.']], 'legend': 'Once upon a time.'}
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'lore': lore}, format='json')
+        self.assertEqual((res.status_code, res.data['lore']), (200, lore))

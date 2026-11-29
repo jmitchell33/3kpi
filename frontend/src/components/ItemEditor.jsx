@@ -27,6 +27,35 @@ function asText(v) {
   return v === null || v === undefined ? '' : String(v)
 }
 
+function pairsToText(pairs) {
+  return (pairs || []).map(([k, v]) => `${k}: ${v}`).join('\n')
+}
+
+function textToPairs(text) {
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const at = l.indexOf(':')
+    return at > 0 ? [l.slice(0, at).trim(), l.slice(at + 1).trim()] : [l, '']
+  })
+}
+
+function loreToText(lore) {
+  return {
+    quality: (lore.quality || []).join('\n'),
+    breakdown: pairsToText(lore.breakdown),
+    enhancements: pairsToText(lore.enhancements),
+    legend: lore.legend || '',
+  }
+}
+
+function textToLore(t) {
+  return {
+    quality: t.quality.split('\n').map(l => l.trim()).filter(Boolean),
+    breakdown: textToPairs(t.breakdown),
+    enhancements: textToPairs(t.enhancements),
+    legend: t.legend.trim(),
+  }
+}
+
 // Edit an item in place. Only the fields you change are sent. A blank number is cleared
 export default function ItemEditor({ item, onSaved, onCancel }) {
   const { send } = useAuth()
@@ -37,6 +66,12 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
     for (const [k] of FLAGS) f[k] = !!item[k]
     return f
   })
+  // Where it was found, by name. The server looks them up and refuses one it can't find
+  const startFound = { area_name: asText(item.area), room_vnum: asText(item.roomID), monster_name: asText(item.monster) }
+  const [found, setFound] = useState(startFound)
+  // Lore as text: notes one per line, the breakdown and enhancements as "Label: value" per line
+  const startLore = loreToText(item.lore || {})
+  const [lore, setLore] = useState(startLore)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -50,6 +85,12 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
       if (v === was) continue
       const isNumber = NUMBERS.some(([n]) => n === k)
       changes[k] = isNumber ? (v.trim() === '' ? null : Number(v)) : v
+    }
+    for (const [k, v] of Object.entries(found)) {
+      if (v.trim() !== startFound[k]) changes[k] = v.trim()
+    }
+    if (Object.keys(lore).some(k => lore[k] !== startLore[k])) {
+      changes.lore = { ...(item.lore || {}), ...textToLore(lore) }
     }
     if (!Object.keys(changes).length) { onCancel(); return }
     if (Object.entries(changes).some(([k, v]) => typeof v === 'number' && Number.isNaN(v))) {
@@ -123,6 +164,44 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
           </label>
         ))}
       </div>
+
+      <h3 className="sub-title">Found</h3>
+      <p className="section-note">By name. Blank clears it. Several monsters can share a name: type #12 for monster 12.</p>
+      <div className="field-grid">
+        <label className="field">
+          <span>Area</span>
+          <input value={found.area_name} onChange={e => setFound(f => ({ ...f, area_name: e.target.value }))} />
+        </label>
+        <label className="field">
+          <span>Room number</span>
+          <input inputMode="numeric" value={found.room_vnum} onChange={e => setFound(f => ({ ...f, room_vnum: e.target.value }))} />
+        </label>
+        <label className="field">
+          <span>Carried by (monster)</span>
+          <input value={found.monster_name} onChange={e => setFound(f => ({ ...f, monster_name: e.target.value }))} />
+        </label>
+      </div>
+
+      <h3 className="sub-title">Lore</h3>
+      <p className="section-note">Its type and value are with the fields above. Breakdown and enhancements: one "Label: value" per line.</p>
+      <div className="field-grid">
+        <label className="field">
+          <span>Quality notes (one per line)</span>
+          <textarea rows={3} value={lore.quality} onChange={e => setLore(l => ({ ...l, quality: e.target.value }))} />
+        </label>
+        <label className="field">
+          <span>Breakdown</span>
+          <textarea rows={3} value={lore.breakdown} onChange={e => setLore(l => ({ ...l, breakdown: e.target.value }))} />
+        </label>
+      </div>
+      <label className="field field-wide">
+        <span>Enhancements</span>
+        <textarea rows={5} value={lore.enhancements} onChange={e => setLore(l => ({ ...l, enhancements: e.target.value }))} />
+      </label>
+      <label className="field field-wide">
+        <span>Legend</span>
+        <textarea rows={4} value={lore.legend} onChange={e => setLore(l => ({ ...l, legend: e.target.value }))} />
+      </label>
 
       {error && <p className="status-error form-error">{error}</p>}
       <div className="form-buttons">

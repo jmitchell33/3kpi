@@ -176,8 +176,59 @@ class EternalPowerDetail(viewsets.ModelViewSet):
         return _result(saved, created=instance is None)
 
 
+def _found_by_name(data):
+    """An edit on the site gives where an item was found by name: area_name, room_vnum and
+    monster_name (or #12 for monster 12, since many share a name). Turn them into the links.
+    A blank one clears the link. One that matches nothing is refused, not dropped."""
+    errors = {}
+    if 'area_name' in data:
+        name = str(data.pop('area_name') or '').strip()
+        area = models.Area.objects.filter(name__iexact=name).first() if name else None
+        if name and area is None:
+            errors['area_name'] = [f"No area named '{name}'."]
+        data['parent_area'] = area.pk if area else None
+    if 'room_vnum' in data:
+        vnum = str(data.pop('room_vnum') or '').strip()
+        room = None
+        if vnum:
+            room = models.Room.objects.filter(roomID=int(vnum)).first() if vnum.isdigit() else None
+            if room is None:
+                errors['room_vnum'] = [f"No room with number '{vnum}'."]
+        data['parent_room'] = room.pk if room else None
+    if 'monster_name' in data:
+        name = str(data.pop('monster_name') or '').strip()
+        mob = None
+        if name.startswith('#') and name[1:].isdigit():
+            mob = models.Monster.objects.filter(pk=int(name[1:])).first()
+            if mob is None:
+                errors['monster_name'] = [f'No monster {name}.']
+        elif name:
+            mobs = list(models.Monster.objects.filter(short__iexact=name)[:6])
+            if not mobs:
+                errors['monster_name'] = [f"No monster named '{name}'."]
+            elif len(mobs) > 1:
+                ids = ', '.join(f'#{m.pk}' for m in mobs)
+                errors['monster_name'] = [f"Several monsters are called '{name}' ({ids}). Type one, like #{mobs[0].pk}."]
+            else:
+                mob = mobs[0]
+        data['parent_monster'] = mob.pk if mob else None
+    if errors:
+        raise ValidationError(errors)
+    return data
+
+
 class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.ItemSerializer
+
+    # The site's editor sends where it was found by name, see _found_by_name
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = _found_by_name(_payload(request))
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializers.ItemDetailSerializer(self.get_queryset().get(pk=instance.pk)).data)
 
     # ?search=word finds items with the words in their name, ?name= finds one name exactly
     # (ignoring case), as a character's gear links do when several items share it
