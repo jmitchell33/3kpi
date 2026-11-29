@@ -1,6 +1,47 @@
+import hashlib
+import json
+
 from django.db import models
 
-# Create your models here.
+
+def _normalize(value):
+    """Text compares without regard to case or spacing, so 'A  Zombie' and 'a zombie' match."""
+    if isinstance(value, str):
+        return ' '.join(value.split()).lower()
+    return value
+
+
+def make_fingerprint(values):
+    """A short, fixed-length key for 'the same thing', from the values that define it."""
+    raw = json.dumps([_normalize(v) for v in values], default=str)
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+# What makes two monsters "the same monster": the same name and description in the same area.
+# Many monsters share a name (zombies, orcs), so the name alone isn't enough. The room isn't
+# part of it, because monsters wander
+def monster_fingerprint(mob):
+    return make_fingerprint([mob.parent_area_id, mob.short, mob.description])
+
+
+# What makes two items "the same item": everything about the item itself. Two items with the same
+# name but different stats are different items. Where it was found (monster, room, area) is not
+# part of it, so seeing the same item again somewhere else updates it instead of copying it.
+# This list is fixed on purpose: when a field is added to Item, decide whether it belongs here,
+# and if it does, existing fingerprints need recomputing in that migration
+ITEM_IDENTITY_FIELDS = (
+    'short', 'description', 'type', 'classification', 'slot', 'weight',
+    'unbreakable', 'cursed', 'standard_resist_range', 'block',
+    'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain',
+    'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary',
+    'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
+    'smd', 'specials',
+    'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+)
+
+
+def item_fingerprint(item):
+    return make_fingerprint([getattr(item, name) for name in ITEM_IDENTITY_FIELDS])
 
 DAMAGE_CHOICES = (
     ('edged', 'edged'),
@@ -223,7 +264,8 @@ class Area(models.Model):
         return self.name
 
 class Room(models.Model):
-    roomID = models.IntegerField(blank=True, null=True)
+    # The room's vnum in 3kdb's shared map. One record per room: posting it again updates it
+    roomID = models.IntegerField(blank=True, null=True, unique=True)
     parent_area = models.ForeignKey(Area, related_name='area_rooms', on_delete=models.CASCADE, blank=True, null=True)
     room_short = models.CharField(max_length=255, blank=True)
     room_exits = models.CharField(max_length=255, blank=True)
@@ -240,6 +282,15 @@ class Monster(models.Model):
     size = models.IntegerField(blank=True, null=True)
     notes = models.TextField(blank=True)
     scaler = models.IntegerField(blank=True, null=True)
+    # Set on save from monster_fingerprint(). Seeing the same monster again updates this row
+    fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+
+    def compute_fingerprint(self):
+        return monster_fingerprint(self)
+
+    def save(self, *args, **kwargs):
+        self.fingerprint = self.compute_fingerprint()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return '%a (Sclr: %a)' % (self.short, self.scaler)
@@ -291,6 +342,15 @@ class Item(models.Model):
     energy = models.IntegerField(null=True)
     poison = models.IntegerField(null=True)
     radiation = models.IntegerField(null=True)
+    # Set on save from item_fingerprint(). Seeing the same item again updates this row
+    fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+
+    def compute_fingerprint(self):
+        return item_fingerprint(self)
+
+    def save(self, *args, **kwargs):
+        self.fingerprint = self.compute_fingerprint()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.short
