@@ -12,5 +12,6 @@ router.register(r'monster', views.MonsterDetail, basename='monster_detail')
 router.register(r'monster_attack', views.MonsterAttackDetail, basename='monster_attack_detail')
 router.register(r'crafting_components', views.CraftingComponentDetail, basename='crafting_component_detail')
 router.register(r'satchel', views.CraftingSatchelDetail, basename='satchel_detail')
+router.register(r'characters', views.CharacterDetail, basename='characters')
 
 urlpatterns = router.urls

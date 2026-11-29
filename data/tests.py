@@ -407,3 +407,40 @@ class ComponentTests(ApiTestBase):
         res = self.client.post('/api/crafting_components/', {'component_name': 'kiwi'}, format='json')
         self.assertEqual(res.status_code, 400)
         self.assertIn('min_level', res.data)
+
+
+class CharacterTests(ApiTestBase):
+    def setUp(self):
+        super().setUp()
+        ruby = models.Crafting_Component.objects.create(component_name='ruby', min_level=80, max_level=90)
+        kiwi = models.Crafting_Component.objects.create(component_name='kiwi', min_level=1, max_level=5)
+        for quality, qty in (('good', 3), ('poor', 2)):
+            models.Crafting_Satchel.objects.create(character='byron', component=ruby, component_quality=quality, quantity=qty)
+        models.Crafting_Satchel.objects.create(character='byron', component=kiwi, component_quality='legendary', quantity=1)
+        models.Eternal_Powers.objects.create(character='byron', heal=True)
+        models.Eternal_Powers.objects.create(character='toren')
+
+    def test_list(self):
+        res = self.client.get('/api/characters/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data, [
+            {'name': 'byron', 'has_eternal_powers': True, 'satchel_entries': 3},
+            {'name': 'toren', 'has_eternal_powers': True, 'satchel_entries': 0},
+        ])
+
+    def test_one_character(self):
+        res = self.client.get('/api/characters/Byron/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['name'], 'byron')
+        self.assertTrue(res.data['eternal_powers']['heal'])
+        self.assertEqual(res.data['satchel'], [
+            {'component': 'kiwi', 'min_level': 1, 'max_level': 5, 'legendary': 1, 'superior': 0, 'good': 0, 'average': 0, 'poor': 0, 'total': 1},
+            {'component': 'ruby', 'min_level': 80, 'max_level': 90, 'legendary': 0, 'superior': 0, 'good': 3, 'average': 0, 'poor': 2, 'total': 5},
+        ])
+
+    def test_unknown_character(self):
+        self.assertEqual(self.client.get('/api/characters/nobody/').status_code, 404)
+
+    def test_read_only(self):
+        self.auth()
+        self.assertEqual(self.client.post('/api/characters/', {'name': 'x'}, format='json').status_code, 405)

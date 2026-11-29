@@ -5,7 +5,7 @@ from django.db.models import Count, F, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from . import models, serializers
@@ -327,3 +327,56 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
         if skipped:
             body['skipped'] = skipped
         return Response(body, status=status.HTTP_200_OK)
+
+
+QUALITIES = ('legendary', 'superior', 'good', 'average', 'poor')
+
+
+class CharacterDetail(viewsets.ViewSet):
+    """The characters 3kpi has data for, taken from their eternal powers and satchels.
+
+    /api/characters/ lists them. /api/characters/<name>/ is one character's page:
+    their eternal powers, and their satchel with one row per component (a count
+    for each quality, and the component's levels). Names match without regard
+    to case.
+    """
+    lookup_value_regex = r'[^/]+'
+
+    def list(self, request):
+        eternal = set(models.Eternal_Powers.objects.values_list('character', flat=True))
+        satchel = dict(
+            models.Crafting_Satchel.objects.values('character').annotate(n=Count('id')).values_list('character', 'n')
+        )
+        names = sorted(eternal | set(satchel), key=str.lower)
+        return Response([
+            {'name': name, 'has_eternal_powers': name in eternal, 'satchel_entries': satchel.get(name, 0)}
+            for name in names
+        ])
+
+    def retrieve(self, request, pk=None):
+        eternal = models.Eternal_Powers.objects.filter(character__iexact=pk).first()
+        rows = list(
+            models.Crafting_Satchel.objects.filter(character__iexact=pk)
+            .select_related('component').order_by('component__component_name')
+        )
+        if eternal is None and not rows:
+            raise NotFound(f"No character named '{pk}'")
+
+        satchel = {}
+        for row in rows:
+            entry = satchel.setdefault(row.component_id, {
+                'component': row.component.component_name,
+                'min_level': row.component.min_level,
+                'max_level': row.component.max_level,
+                **{q: 0 for q in QUALITIES},
+                'total': 0,
+            })
+            if row.component_quality in QUALITIES:
+                entry[row.component_quality] += row.quantity or 0
+            entry['total'] += row.quantity or 0
+
+        return Response({
+            'name': eternal.character if eternal else rows[0].character,
+            'eternal_powers': serializers.EternalPowersSerializer(eternal).data if eternal else None,
+            'satchel': list(satchel.values()),
+        })
