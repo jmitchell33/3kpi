@@ -1,11 +1,15 @@
 import json
+import re
 
 from django.db import IntegrityError, transaction
+from django.db.models import Count, F, Sum, Value
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
-from . import models, serializers
+from . import character_parse, item_match, item_parse, models, serializers
 
 
 def _payload(request):
@@ -22,6 +26,10 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
     the map vnum in roomID and (for items) the monster short in monster_short.
     A name that matches nothing leaves that parent empty and adds a warning to
     the response, so the record is still saved.
+
+    A room number that isn't stored yet is added with just its number and area,
+    so a monster posted on its own still records where it was seen. A later
+    post of the room fills in the rest.
     """
     warnings = []
 
@@ -39,21 +47,32 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
         data[room_field] = None
         if vnum not in (None, ''):
             try:
-                room = models.Room.objects.filter(roomID=int(vnum)).first()
+                number = int(vnum)
             except (TypeError, ValueError):
-                room = None
                 warnings.append(f"roomID '{vnum}' is not a number")
             else:
-                if room:
-                    data[room_field] = room.pk
-                else:
-                    warnings.append(f"No room with roomID {vnum}")
+                room = models.Room.objects.filter(roomID=number).first()
+                if room is None:
+                    try:
+                        with transaction.atomic():
+                            room = models.Room.objects.create(roomID=number, parent_area_id=data['parent_area'])
+                        warnings.append(f"Room {number} wasn't stored yet, added it with just its number")
+                    except IntegrityError:
+                        # Another post added it a moment ago
+                        room = models.Room.objects.get(roomID=number)
+                data[room_field] = room.pk
 
     if monster:
         short = data.get('monster_short')
         data['parent_monster'] = None
         if short not in (None, ''):
-            mob = models.Monster.objects.filter(short=short).first()
+            # Many monsters share a name, so prefer the one in this item's area, newest first
+            # (the one just posted with this item). Any area if there's none here
+            same_name = models.Monster.objects.filter(short=short).order_by('-id')
+            mob = None
+            if data.get('parent_area'):
+                mob = same_name.filter(parent_area=data['parent_area']).first()
+            mob = mob or same_name.first()
             if mob:
                 data['parent_monster'] = mob.pk
             else:
@@ -94,6 +113,44 @@ def _save_or_merge(serializer, model):
     return existing, False
 
 
+def _record_sighting(mob, room_id, copies):
+    """Note that mob was seen in the room: a new sighting, or one more on the existing one."""
+    if not room_id:
+        return
+    try:
+        copies = max(1, int(copies or 1))
+    except (TypeError, ValueError):
+        copies = 1
+    try:
+        with transaction.atomic():
+            sighting, created = models.MonsterSighting.objects.get_or_create(
+                monster=mob, room_id=room_id, defaults={'most_at_once': copies})
+    except IntegrityError:
+        # Another post made it a moment ago
+        sighting, created = models.MonsterSighting.objects.get(monster=mob, room_id=room_id), False
+    if not created:
+        models.MonsterSighting.objects.filter(pk=sighting.pk).update(
+            times_seen=F('times_seen') + 1,
+            most_at_once=Greatest('most_at_once', Value(copies)),
+            last_seen=timezone.now(),
+        )
+
+
+class SameAsAnotherOnEdit:
+    """Editing an item or monster works out its fingerprint again. If that makes it the same as
+    another one, the save is refused with a 400 that says which, rather than a server error."""
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError:
+            instance = serializer.instance
+            other = type(instance).objects.filter(fingerprint=instance.compute_fingerprint()).exclude(pk=instance.pk).first()
+            detail = f'That makes it the same as #{other.pk} ({other}). Delete one of them instead.' if other else 'That clashes with another record.'
+            raise ValidationError({'detail': detail})
+
+
 def _result(instance, created, warnings=()):
     """The short reply 3kdb shows or logs after a post."""
     body = {'status': 'created' if created else 'updated', 'id': instance.pk}
@@ -119,31 +176,146 @@ class EternalPowerDetail(viewsets.ModelViewSet):
         return _result(saved, created=instance is None)
 
 
-class ItemDetail(viewsets.ModelViewSet):
-    queryset = models.Item.objects.all()
+def _found_by_name(data):
+    """An edit on the site gives where an item was found by name: area_name, room_vnum and
+    monster_name (or #12 for monster 12, since many share a name). Turn them into the links.
+    A blank one clears the link. One that matches nothing is refused, not dropped."""
+    errors = {}
+    if 'area_name' in data:
+        name = str(data.pop('area_name') or '').strip()
+        area = models.Area.objects.filter(name__iexact=name).first() if name else None
+        if name and area is None:
+            errors['area_name'] = [f"No area named '{name}'."]
+        data['parent_area'] = area.pk if area else None
+    if 'room_vnum' in data:
+        vnum = str(data.pop('room_vnum') or '').strip()
+        room = None
+        if vnum:
+            room = models.Room.objects.filter(roomID=int(vnum)).first() if vnum.isdigit() else None
+            if room is None:
+                errors['room_vnum'] = [f"No room with number '{vnum}'."]
+        data['parent_room'] = room.pk if room else None
+    if 'monster_name' in data:
+        name = str(data.pop('monster_name') or '').strip()
+        mob = None
+        if name.startswith('#') and name[1:].isdigit():
+            mob = models.Monster.objects.filter(pk=int(name[1:])).first()
+            if mob is None:
+                errors['monster_name'] = [f'No monster {name}.']
+        elif name:
+            mobs = list(models.Monster.objects.filter(short__iexact=name)[:6])
+            if not mobs:
+                errors['monster_name'] = [f"No monster named '{name}'."]
+            elif len(mobs) > 1:
+                ids = ', '.join(f'#{m.pk}' for m in mobs)
+                errors['monster_name'] = [f"Several monsters are called '{name}' ({ids}). Type one, like #{mobs[0].pk}."]
+            else:
+                mob = mobs[0]
+        data['parent_monster'] = mob.pk if mob else None
+    if errors:
+        raise ValidationError(errors)
+    return data
+
+
+class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.ItemSerializer
 
-    # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge
+    # The site's editor sends where it was found by name, see _found_by_name
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = _found_by_name(_payload(request))
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializers.ItemDetailSerializer(self.get_queryset().get(pk=instance.pk)).data)
+
+    # ?search=word finds items with the words in their name, ?name= finds one name exactly
+    # (ignoring case), as a character's gear links do when several items share it
+    def get_queryset(self):
+        items = models.Item.objects.select_related('parent_monster', 'parent_room', 'parent_area').order_by('short', 'id')
+        name = self.request.query_params.get('name')
+        if name:
+            exact = [i.pk for i in items if item_match.normalize(i.short) == item_match.normalize(name)]
+            loose = exact or [i.pk for i in items if item_match.base(i.short) == item_match.base(name)]
+            items = items.filter(pk__in=loose)
+        for word in self.request.query_params.get('search', '').split():
+            items = items.filter(short__icontains=word)
+        return items
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return serializers.ItemDetailSerializer
+        return serializers.ItemSerializer
+
+    # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge.
+    # apiPostItem sends examine's lines (exa_1 ...) and a bard's lore lines (lore_1 ...), read by
+    # data/item_parse.py. What examine and lore say wins over loose fields sent with them
     def create(self, request, *args, **kwargs):
         data = _payload(request)
+        exa = character_parse.numbered(data, 'exa')
+        lore_lines = character_parse.numbered(data, 'lore')
+        if exa:
+            data.update(item_parse.parse_examine(exa))
+        if lore_lines:
+            lore, fields = item_parse.parse_lore(lore_lines)
+            for key, value in fields.items():
+                if key in item_parse.LORE_FIELDS or data.get(key) in (None, ''):
+                    data[key] = value
+            data['lore'] = lore
         warnings = _resolve_parents(data, monster=True)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         item, created = _save_or_merge(serializer, models.Item)
+        if not created:
+            # Already stored: everything this post says that isn't what makes it this item (its
+            # numbers, flags, lore, condition) fills in or updates the stored one. Parents are
+            # handled by _save_or_merge
+            identity = set(models.ITEM_IDENTITY_FIELDS) | set(PARENT_FIELDS)
+            changed = [f for f, v in serializer.validated_data.items()
+                       if f not in identity and v not in (None, '', False) and getattr(item, f) != v]
+            # The description is part of what makes it this item, but only its words: spacing is
+            # ignored when items are compared. A post with the same words laid out differently
+            # (descriptions from before layouts were kept) puts the game's layout back
+            new_desc = serializer.validated_data.get('description')
+            if new_desc and new_desc != item.description and ' '.join(new_desc.split()) == ' '.join(item.description.split()):
+                item.description = new_desc
+                changed.append('description')
+            for f in changed:
+                setattr(item, f, serializer.validated_data[f])
+            if changed:
+                item.save(update_fields=changed)
         return _result(item, created=created, warnings=warnings)
 
 
-class MonsterDetail(viewsets.ModelViewSet):
-    queryset = models.Monster.objects.all()
+class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.MonsterSerializer
 
-    # The same monster posted again (same area, name and description) updates where it was seen
+    # Every monster comes with how many rooms it's been seen in and how many times in all.
+    # One monster (/api/monster/<id>/) also lists those rooms
+    def get_queryset(self):
+        mobs = models.Monster.objects.annotate(
+            rooms_seen=Count('sightings', distinct=True),
+            times_seen=Coalesce(Sum('sightings__times_seen'), 0),
+        ).order_by('id')
+        if self.action == 'retrieve':
+            mobs = mobs.prefetch_related('sightings__room__parent_area')
+        return mobs
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return serializers.MonsterDetailSerializer
+        return serializers.MonsterSerializer
+
+    # The same monster posted again (same area, name and description) updates where it was seen.
+    # Each post from a room is a sighting there. copies is how many of it the room had
     def create(self, request, *args, **kwargs):
         data = _payload(request)
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         mob, created = _save_or_merge(serializer, models.Monster)
+        _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
 
 
@@ -192,9 +364,23 @@ class MonsterAttackDetail(viewsets.ModelViewSet):
     serializer_class = serializers.MonsterAttackSerializer
 
 
-class CraftingComponentDetail(viewsets.ReadOnlyModelViewSet):
-    queryset = models.Crafting_Component.objects.all()
+class CraftingComponentDetail(viewsets.ModelViewSet):
+    queryset = models.Crafting_Component.objects.order_by('component_name')
     serializer_class = serializers.CraftingComponentSerializer
+
+    # 3kdb's apiPostComponent adds a component from its examine (Minimum and Trivial Skill).
+    # The name is stored lower case without apostrophes, like satchel posts send it. Posting a
+    # name that's already stored updates its levels
+    def create(self, request, *args, **kwargs):
+        data = _payload(request)
+        name = ' '.join(str(data.get('component_name', '')).replace("'", '').lower().split())
+        if not name:
+            raise ValidationError({'component_name': ['This field is required.']})
+        data['component_name'] = name
+        instance = models.Crafting_Component.objects.filter(component_name=name).first()
+        serializer = self.get_serializer(instance, data=data, partial=instance is not None)
+        serializer.is_valid(raise_exception=True)
+        return _result(serializer.save(), created=instance is None)
 
 
 class CraftingSatchelDetail(viewsets.ModelViewSet):
@@ -202,14 +388,17 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
     serializer_class = serializers.SatchelSerializer
 
     # A post is the whole satchel as a list, one entry per component and quality.
-    # Each entry updates the matching row or makes a new one. If any entry is bad
-    # nothing is saved, and the reply says which entry and why
+    # Each entry updates the matching row or makes a new one. Things in the satchel
+    # that aren't crafting components (bars, vegetables and the like) are skipped
+    # and listed in the reply. Any other bad entry saves nothing, and the reply
+    # says which entry and why
     def create(self, request, *args, **kwargs):
         entries = request.data
         if not isinstance(entries, list):
             raise ValidationError({'detail': 'Expected a list of satchel entries.'})
 
         created = updated = 0
+        skipped = []
         with transaction.atomic():
             for n, entry in enumerate(entries, 1):
                 # scripts/3kpiConnector_crafting.py sends each entry as a JSON string
@@ -224,7 +413,9 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
                 name = str(entry.get('component', '')).lower()
                 component = models.Crafting_Component.objects.filter(component_name=name).first()
                 if component is None:
-                    raise ValidationError({'entry': n, 'detail': f"Unknown component '{name}'"})
+                    if name not in skipped:
+                        skipped.append(name)
+                    continue
 
                 data = {
                     'character': entry.get('character'),
@@ -246,4 +437,215 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
                 else:
                     updated += 1
 
-        return Response({'status': 'ok', 'created': created, 'updated': updated}, status=status.HTTP_200_OK)
+        body = {'status': 'ok', 'created': created, 'updated': updated}
+        if skipped:
+            body['skipped'] = skipped
+        return Response(body, status=status.HTTP_200_OK)
+
+
+QUALITIES = ('legendary', 'superior', 'good', 'average', 'poor')
+
+SCORE_LIVE = (
+    ('Exp', 'exp'), ('Money', 'money'), ('Bank', 'bank'), ('Quests', 'quests'),
+    ('Arch foe', 'arch_foe'), ('Best kill', 'best_kill'), ('Best solo', 'best_solo'),
+    ('Hps', 'hp'), ('Sps', 'sp'), ('Gps', 'gp'), ('Hunted by', 'hunted_by'),
+    ('Wimpy', 'wimpy'), ('Defense', 'defense'),
+    ('You are', 'you_are_hp'), ('You are', 'you_are_sp'), ('You are', 'you_are_gp'),
+    ('Resistances', 'resistances'),
+)
+
+
+def _score_details(character, live):
+    """[[label, value], ...] for the page: my[score]'s fields, then score_live's, in score's order."""
+    out = []
+    if character.level:
+        out.append(['Level', f'{character.level_title} ({character.level})'.strip()])
+    if character.guild:
+        out.append(['Guild', f'{character.guild} ({character.guild_level})' if character.guild_level else character.guild])
+    for label, value in (('Age', character.age), ('Status', character.status), ('Expl', character.explore),
+                         ('Kills', character.kills), ('Deaths', character.deaths), ('Circle', character.circle)):
+        if value not in (None, ''):
+            out.append([label, f'{value:,}' if isinstance(value, int) else value])
+    for label, key in SCORE_LIVE:
+        value = live.get(key, '')
+        if key in ('hp', 'sp', 'gp') and value:
+            maximum = live.get(f'{key}_max', '')
+            value = f'{value} / {maximum}' if maximum else value
+        if value:
+            out.append([label, ' '.join(value.split())])
+    return out
+
+
+def _with_item_links(profile):
+    """Give each equipment and inventory line the item it is: item (an id, when one item has
+    that name) and items (how many do). The page links one to the item, several to a list."""
+    exact, loose = item_match.index_items()
+    for row in profile['equipment']:
+        row['item_id'], row['items'] = item_match.match(row['item'], exact, loose)
+    for row in profile['inventory']:
+        row['item_id'], row['items'] = item_match.match(row['name'], exact, loose)
+    return profile
+
+
+class CharacterDetail(viewsets.ViewSet):
+    """The characters 3kpi has data for: from apiPostCharacter, eternal powers and satchels.
+
+    /api/characters/ lists them. /api/characters/<name>/ is one character's page:
+    their profile (score, stats, equipment, inventory), eternal powers, and their
+    satchel with one row per component (a count for each quality, and the
+    component's levels). Names match without regard to case. A POST is
+    3kdb's apiPostCharacter.
+    """
+    lookup_value_regex = r'[^/]+'
+
+    def list(self, request):
+        eternal = set(models.Eternal_Powers.objects.values_list('character', flat=True))
+        satchel = dict(
+            models.Crafting_Satchel.objects.values('character').annotate(n=Count('id')).values_list('character', 'n')
+        )
+        profiles = {c.name: c for c in models.Character.objects.all()}
+        names = sorted(eternal | set(satchel) | set(profiles), key=str.lower)
+        return Response([
+            {
+                'name': name,
+                'has_eternal_powers': name in eternal,
+                'satchel_entries': satchel.get(name, 0),
+                'level': profiles[name].level if name in profiles else None,
+                'guild': profiles[name].guild if name in profiles else '',
+            }
+            for name in names
+        ])
+
+    # apiPostCharacter: each part it carries (the score fields, and stats_N, eq_N and inv_N
+    # lines) replaces what's stored for that part. Equipment and inventory are replaced as
+    # a whole, so they always show what the character has now
+    def create(self, request, *args, **kwargs):
+        if not (request.user and request.user.is_authenticated):
+            raise NotAuthenticated()
+        data = _payload(request)
+        name = str(data.get('name', '')).strip().lower()
+        if not name:
+            raise ValidationError({'name': ['This field is required.']})
+        now = timezone.now()
+        parts = []
+
+        with transaction.atomic():
+            character, created = models.Character.objects.get_or_create(name=name)
+
+            if str(data.get('has_score', '')) == '1':
+                for field in ('level_title', 'guild', 'guild_level', 'status', 'age', 'explore', 'circle'):
+                    setattr(character, field, str(data.get(field, '')).strip()[:100])
+                for field in ('level', 'kills', 'deaths'):
+                    try:
+                        setattr(character, field, int(str(data.get(field, '')).replace(',', '')))
+                    except ValueError:
+                        setattr(character, field, None)
+                # The rest of score, from 3kdb's score_live (score_exp, score_bank ...), in the game's order
+                live = {key[len('score_'):]: str(value).strip() for key, value in data.items()
+                        if key.startswith('score_') and not key[len('score_'):].isdigit()}
+                if live:
+                    character.title = live.get('title', '')[:255]
+                    character.score_details = _score_details(character, live)
+                character.score_updated = now
+                parts.append('score')
+
+            score_lines = character_parse.numbered(data, 'score')
+            if score_lines:
+                title, details = character_parse.parse_score(score_lines)
+                character.title = title[:255]
+                character.score_details = details
+                found = dict(details)
+                # Fill in what 3kdb's my[score] didn't send
+                level = re.match(r'(.*?)\s*\((\d+)\)$', found.get('Level', ''))
+                if level and not character.level:
+                    character.level_title, character.level = level.group(1), int(level.group(2))
+                guild = re.match(r'(.*?)\s*\(([^()]+)\)$', found.get('Guild', ''))
+                if guild and not character.guild:
+                    character.guild, character.guild_level = guild.group(1), guild.group(2)
+                for label, field in (('Age', 'age'), ('Status', 'status'), ('Expl', 'explore')):
+                    if found.get(label) and not getattr(character, field):
+                        setattr(character, field, found[label][:100])
+                for label, field in (('Kills', 'kills'), ('Deaths', 'deaths')):
+                    if found.get(label) and getattr(character, field) is None:
+                        try:
+                            setattr(character, field, int(found[label].replace(',', '')))
+                        except ValueError:
+                            pass
+                character.score_updated = now
+                if 'score' not in parts:
+                    parts.append('score')
+
+            gs_lines = character_parse.numbered(data, 'gs')
+            if gs_lines:
+                character.guild_score = character_parse.parse_guild_score(gs_lines)
+                character.guild_score_updated = now
+                parts.append('guild score')
+
+            stats = character_parse.parse_stats(character_parse.numbered(data, 'stats'))
+            if stats:
+                for field, value in stats.items():
+                    setattr(character, field, value)
+                character.stats_updated = now
+                parts.append('stats')
+
+            eq_lines = character_parse.numbered(data, 'eq')
+            if eq_lines:
+                items, resistances = character_parse.parse_equipment(eq_lines)
+                character.equipment.all().delete()
+                models.CharacterEquipment.objects.bulk_create([
+                    models.CharacterEquipment(character=character, position=n, slot=slot[:50], item=item[:255])
+                    for n, (slot, item) in enumerate(items, 1)
+                ])
+                character.resistances = resistances[:255]
+                character.equipment_updated = now
+                parts.append(f'equipment ({len(items)})')
+
+            inv_lines = character_parse.numbered(data, 'inv')
+            if inv_lines:
+                items, coins, encumbrance = character_parse.parse_inventory(inv_lines)
+                character.inventory.all().delete()
+                models.CharacterInventory.objects.bulk_create([
+                    models.CharacterInventory(character=character, position=n, quantity=it['quantity'],
+                                              name=it['name'][:255], kept=it['kept'], state=it['state'][:100])
+                    for n, it in enumerate(items, 1)
+                ])
+                character.coins = coins
+                character.encumbrance = encumbrance[:100]
+                character.inventory_updated = now
+                parts.append(f'inventory ({len(items)})')
+
+            character.save()
+
+        body = {'status': 'created' if created else 'updated', 'id': character.pk, 'parts': parts}
+        return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def retrieve(self, request, pk=None):
+        eternal = models.Eternal_Powers.objects.filter(character__iexact=pk).first()
+        rows = list(
+            models.Crafting_Satchel.objects.filter(character__iexact=pk)
+            .select_related('component').order_by('component__component_name')
+        )
+        profile = models.Character.objects.filter(name__iexact=pk).prefetch_related('equipment', 'inventory').first()
+        if eternal is None and not rows and profile is None:
+            raise NotFound(f"No character named '{pk}'")
+
+        satchel = {}
+        for row in rows:
+            entry = satchel.setdefault(row.component_id, {
+                'component': row.component.component_name,
+                'min_level': row.component.min_level,
+                'max_level': row.component.max_level,
+                **{q: 0 for q in QUALITIES},
+                'total': 0,
+            })
+            if row.component_quality in QUALITIES:
+                entry[row.component_quality] += row.quantity or 0
+            entry['total'] += row.quantity or 0
+
+        name = profile.name if profile else eternal.character if eternal else rows[0].character
+        return Response({
+            'name': name,
+            'profile': _with_item_links(serializers.CharacterSerializer(profile).data) if profile else None,
+            'eternal_powers': serializers.EternalPowersSerializer(eternal).data if eternal else None,
+            'satchel': list(satchel.values()),
+        })

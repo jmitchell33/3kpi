@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 
-const POWERS = [
+export const POWERS = [
   'hmheal', 'destroy', 'divine_insight', 'duplicate_creature', 'duplicate_item',
   'embiggen', 'energy_well', 'enlarge', 'farsight', 'fry', 'hasten', 'heal',
   'heightened_awareness', 'immortality', 'pick_pocket', 'protection', 'quicken',
@@ -8,16 +8,16 @@ const POWERS = [
   'summon', 'teleport', 'unload_room', 'reload_item',
 ]
 
-function formatPower(key) {
+export function formatPower(key) {
   return key.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
-function getRemainingMs(isoString) {
+export function getRemainingMs(isoString) {
   if (!isoString) return 0
   return Math.max(0, new Date(isoString) - Date.now())
 }
 
-function formatDuration(ms) {
+export function formatDuration(ms) {
   if (ms <= 0) return null
   const h = Math.floor(ms / 3600000)
   const m = Math.floor((ms % 3600000) / 60000)

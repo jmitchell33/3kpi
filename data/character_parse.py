@@ -1,0 +1,170 @@
+"""Turn the raw lines 3kdb captures from stats, eq and i into fields and rows.
+
+3kdb sends each block's lines as numbered fields (stats_1, stats_2 ..., eq_1 ...,
+inv_1 ...), with the spaces at the start of each line taken off. The parsing
+lives here rather than in TinTin, where it's hard to test.
+"""
+import re
+
+STAT_NAMES = {
+    'strength': 'strength', 'dexterity': 'dexterity', 'wisdom': 'wisdom',
+    'intelligence': 'intelligence', 'constitution': 'constitution', 'charisma': 'charisma',
+    'max hp': 'max_hp', 'max sp': 'max_sp',
+}
+
+# Strength     :   303  (275) +28
+STAT_LINE = re.compile(r'^(strength|dexterity|wisdom|intelligence|constitution|charisma|max hp|max sp)\s*:\s*(-?\d+)\s*\(\s*(-?\d+)\s*\)', re.I)
+
+# Hands:        Gauntlets of Blood   (a slot name, a colon, then at least two spaces)
+EQ_SLOT_LINE = re.compile(r'^([A-Za-z][A-Za-z ]{0,24}?):\s{2,}(.*)$')
+
+# 1 *Gauntlets of Blood (worn on hands).
+INV_LINE = re.compile(r'^(\d+)\s+(\*?)(.*)$')
+COINS_LINE = re.compile(r'^([\d,]+) coins\b')
+
+# The last bracket says how it's used when it starts like one of these
+STATE = re.compile(r'\s*\(((?:worn|wielded|held|lit|unlit|equipped)[^()]*)\)$', re.I)
+
+
+def numbered(data, prefix):
+    """The values of prefix_1, prefix_2 ... in number order."""
+    keys = []
+    for key in data:
+        m = re.fullmatch(rf'{prefix}_(\d+)', key)
+        if m:
+            keys.append((int(m.group(1)), key))
+    return [str(data[key]) for _, key in sorted(keys)]
+
+
+def parse_stats(lines):
+    """{'strength': 303, 'strength_real': 275, ...} from the stats lines."""
+    out = {}
+    for line in lines:
+        m = STAT_LINE.match(line.strip())
+        if m:
+            field = STAT_NAMES[m.group(1).lower()]
+            out[field] = int(m.group(2))
+            out[f'{field}_real'] = int(m.group(3))
+    return out
+
+
+def parse_equipment(lines):
+    """([(slot, item), ...], resistances) from the eq lines.
+
+    A line without a slot name carries on the slot above it (four rings under
+    On fingers).
+    """
+    items, resistances, slot = [], '', None
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        m = EQ_SLOT_LINE.match(line)
+        if m and m.group(1).lower() == 'resistances':
+            resistances = ' '.join(m.group(2).split())
+            continue
+        if m:
+            slot, item = m.group(1).strip(), m.group(2).strip()
+        elif slot:
+            item = line
+        else:
+            continue
+        if item:
+            items.append((slot, item))
+    return items, resistances
+
+
+def _finish(entry):
+    name = entry['name'].strip()
+    if name.endswith('.'):
+        name = name[:-1].rstrip()
+    m = STATE.search(name)
+    if m:
+        entry['state'] = m.group(1).strip()
+        name = name[:m.start()].rstrip()
+    entry['name'] = name
+    return entry
+
+
+def parse_inventory(lines):
+    """([{quantity, name, kept, state}, ...], coins, encumbrance) from the i lines.
+
+    A line that doesn't start with a count carries on the item above it (long
+    names wrap). The coins line and the load line (You are ...) end the list.
+    """
+    items, coins, encumbrance = [], None, ''
+    current = None
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith('#') or set(line) <= set('- '):
+            continue
+        m = COINS_LINE.match(line)
+        if m:
+            coins = int(m.group(1).replace(',', ''))
+            continue
+        if line.startswith('You are '):
+            encumbrance = line[len('You are '):].rstrip('.')
+            continue
+        m = INV_LINE.match(line)
+        if m:
+            if current:
+                items.append(_finish(current))
+            current = {'quantity': int(m.group(1)), 'kept': m.group(2) == '*', 'name': m.group(3), 'state': ''}
+        elif current:
+            current['name'] += ' ' + line
+    if current:
+        items.append(_finish(current))
+    return items, coins, encumbrance
+
+
+# Label : value pairs on one line, split where the next label starts (two or more spaces, a
+# label, a colon). Used for score and guild score, whose layouts differ by guild
+PAIR = re.compile(r'([A-Za-z][A-Za-z /\']*?)\s*:\s+(.*?)(?=\s{2,}[A-Za-z][A-Za-z /\']*?\s*:|$)')
+
+
+def pairs(line):
+    return [[label.strip(), ' '.join(value.split())] for label, value in PAIR.findall(line) if value.strip()]
+
+
+def parse_score(lines):
+    """(title, [[label, value], ...]) from the score lines.
+
+    The first line is the title (BBB Byron Brings Bloodbaths ...). Every label :
+    value after it is kept in order, so the repeated You are: lines all show.
+    """
+    lines = [l.strip() for l in lines if l.strip()]
+    if not lines:
+        return '', []
+    title, rest = lines[0], lines[1:]
+    if PAIR.match(title) and title.split(':', 1)[0].strip() in ('Str', 'Dex'):
+        title, rest = '', lines
+    out = []
+    for line in rest:
+        out.extend(pairs(line))
+    return title, out
+
+
+def parse_guild_score(lines):
+    """{'title': ..., 'fields': [[label, value], ...]} from the guild score lines.
+
+    The -= and =- edges and the --=--= borders are taken off. The first line of
+    text is the title, the rest are label : value pairs.
+    """
+    title, fields = '', []
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith('--=') or set(line) <= set('-= '):
+            continue
+        if line.startswith('-='):
+            line = line[2:]
+        if line.endswith('=-'):
+            line = line[:-2]
+        line = line.strip()
+        if not line:
+            continue
+        found = pairs(line)
+        if not title and not found:
+            title = line
+        else:
+            fields.extend(found)
+    return {'title': title, 'fields': fields}

@@ -1,0 +1,7305 @@
+[
+ {
+  "name": "1-Handed Copper Spear",
+  "min": 1,
+  "max": 5,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Light"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Platemail",
+  "min": 1,
+  "max": 5,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Breastplate",
+  "min": 2,
+  "max": 6,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Copper Spear",
+  "min": 2,
+  "max": 6,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ],
+   [
+    2,
+    "Fragment of Light"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Greaves",
+  "min": 3,
+  "max": 7,
+  "ingredients": [
+   [
+    2,
+    "copper bar"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Copper Lance",
+  "min": 3,
+  "max": 7,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Water"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Shield",
+  "min": 4,
+  "max": 8,
+  "ingredients": [
+   [
+    4,
+    "copper bar"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Copper Lance",
+  "min": 4,
+  "max": 8,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ],
+   [
+    2,
+    "Fragment of Water"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Codpiece",
+  "min": 5,
+  "max": 9,
+  "ingredients": [
+   [
+    2,
+    "copper bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Copper Mace",
+  "min": 5,
+  "max": 9,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Shadow"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Helmet",
+  "min": 6,
+  "max": 10,
+  "ingredients": [
+   [
+    2,
+    "copper bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Copper Mace",
+  "min": 6,
+  "max": 10,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ],
+   [
+    2,
+    "Fragment of Shadow"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Spear",
+  "min": 6,
+  "max": 10,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Water"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Copper Axe",
+  "min": 7,
+  "max": 11,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Might"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Bronze Spear",
+  "min": 7,
+  "max": 11,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ],
+   [
+    3,
+    "Copper Shards"
+   ],
+   [
+    2,
+    "Fragment of Water"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Gloves",
+  "min": 7,
+  "max": 11,
+  "ingredients": [
+   [
+    2,
+    "copper bar"
+   ],
+   [
+    2,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Tiger's Eye Dust"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Copper Axe",
+  "min": 8,
+  "max": 12,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ],
+   [
+    2,
+    "Fragment of Might"
+   ]
+  ]
+ },
+ {
+  "name": "Copper Boots",
+  "min": 8,
+  "max": 12,
+  "ingredients": [
+   [
+    2,
+    "copper bar"
+   ],
+   [
+    2,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Light"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Lance",
+  "min": 8,
+  "max": 12,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Shadow"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Copper Dagger",
+  "min": 9,
+  "max": 13,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Bronze Lance",
+  "min": 9,
+  "max": 13,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ],
+   [
+    3,
+    "Copper Shards"
+   ],
+   [
+    2,
+    "Fragment of Shadow"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Copper Sword",
+  "min": 10,
+  "max": 14,
+  "ingredients": [
+   [
+    3,
+    "copper bar"
+   ],
+   [
+    1,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Mace",
+  "min": 10,
+  "max": 14,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Might"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Platemail",
+  "min": 10,
+  "max": 14,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Breastplate",
+  "min": 11,
+  "max": 15,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Copper Sword",
+  "min": 11,
+  "max": 15,
+  "ingredients": [
+   [
+    5,
+    "copper bar"
+   ],
+   [
+    2,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Bronze Mace",
+  "min": 11,
+  "max": 15,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ],
+   [
+    3,
+    "Copper Shards"
+   ],
+   [
+    2,
+    "Fragment of Might"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Spear",
+  "min": 11,
+  "max": 15,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Tiger's Eye Dust"
+   ],
+   [
+    1,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Greaves",
+  "min": 12,
+  "max": 16,
+  "ingredients": [
+   [
+    2,
+    "bronze bar"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Axe",
+  "min": 12,
+  "max": 16,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Iron Spear",
+  "min": 12,
+  "max": 16,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    1,
+    "Aquamarine Dust"
+   ],
+   [
+    3,
+    "Bronze Shards"
+   ],
+   [
+    2,
+    "Fragment of Rejuvenation"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Shield",
+  "min": 13,
+  "max": 17,
+  "ingredients": [
+   [
+    4,
+    "bronze bar"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Bronze Axe",
+  "min": 13,
+  "max": 17,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ],
+   [
+    3,
+    "Copper Shards"
+   ],
+   [
+    2,
+    "Fragment of Rejuvenation"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Lance",
+  "min": 13,
+  "max": 17,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Rage"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Codpiece",
+  "min": 14,
+  "max": 18,
+  "ingredients": [
+   [
+    2,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Dagger",
+  "min": 14,
+  "max": 18,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Rage"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Iron Lance",
+  "min": 14,
+  "max": 18,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    3,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Morganite Dust"
+   ],
+   [
+    2,
+    "Fragment of Rage"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Helmet",
+  "min": 15,
+  "max": 19,
+  "ingredients": [
+   [
+    2,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Bronze Sword",
+  "min": 15,
+  "max": 19,
+  "ingredients": [
+   [
+    3,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Rage"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Mace",
+  "min": 15,
+  "max": 19,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Tiger's Eye Dust"
+   ],
+   [
+    1,
+    "Fragment of Soul"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Platemail",
+  "min": 15,
+  "max": 19,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Might"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Gloves",
+  "min": 16,
+  "max": 20,
+  "ingredients": [
+   [
+    2,
+    "bronze bar"
+   ],
+   [
+    1,
+    "Aquamarine Dust"
+   ],
+   [
+    2,
+    "Bronze Shards"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Bronze Sword",
+  "min": 16,
+  "max": 20,
+  "ingredients": [
+   [
+    5,
+    "bronze bar"
+   ],
+   [
+    3,
+    "Copper Shards"
+   ],
+   [
+    2,
+    "Fragment of Rage"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Spear",
+  "min": 16,
+  "max": 20,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Garnet Dust"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Soul"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Breastplate",
+  "min": 16,
+  "max": 20,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of Rage"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Iron Mace",
+  "min": 16,
+  "max": 20,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    3,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Morganite Dust"
+   ],
+   [
+    2,
+    "Fragment of Soul"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Greaves",
+  "min": 17,
+  "max": 21,
+  "ingredients": [
+   [
+    2,
+    "iron bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ]
+  ]
+ },
+ {
+  "name": "Bronze Boots",
+  "min": 17,
+  "max": 21,
+  "ingredients": [
+   [
+    2,
+    "bronze bar"
+   ],
+   [
+    2,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Cat's Eye Dust"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Axe",
+  "min": 17,
+  "max": 21,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Fragment of The Unseen"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Steel Spear",
+  "min": 17,
+  "max": 21,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    1,
+    "Garnet Dust"
+   ],
+   [
+    3,
+    "Iron Shards"
+   ],
+   [
+    2,
+    "Fragment of Soul"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Shield",
+  "min": 18,
+  "max": 22,
+  "ingredients": [
+   [
+    4,
+    "iron bar"
+   ],
+   [
+    1,
+    "Copper Shards"
+   ],
+   [
+    1,
+    "Tiger's Eye"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Lance",
+  "min": 18,
+  "max": 22,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of The Unseen"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Iron Axe",
+  "min": 18,
+  "max": 22,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    3,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Morganite Dust"
+   ],
+   [
+    2,
+    "Fragment of The Unseen"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Dagger",
+  "min": 19,
+  "max": 23,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Aquamarine Dust"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Fragment of Ascension"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Steel Lance",
+  "min": 19,
+  "max": 23,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    3,
+    "Iron Shards"
+   ],
+   [
+    2,
+    "Fragment of The Unseen"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Codpiece",
+  "min": 20,
+  "max": 24,
+  "ingredients": [
+   [
+    2,
+    "iron bar"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Willy"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Iron Sword",
+  "min": 20,
+  "max": 24,
+  "ingredients": [
+   [
+    3,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Tiger's Eye Dust"
+   ],
+   [
+    1,
+    "Fragment of Ascension"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Mace",
+  "min": 20,
+  "max": 24,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Eye of Flame"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Ascension"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Platemail",
+  "min": 20,
+  "max": 24,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    1,
+    "Eye of Flame"
+   ],
+   [
+    1,
+    "Eye of Frost"
+   ],
+   [
+    1,
+    "Fragment of Ascension"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Helmet",
+  "min": 21,
+  "max": 25,
+  "ingredients": [
+   [
+    2,
+    "iron bar"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Morganite Dust"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Steel Mace",
+  "min": 21,
+  "max": 25,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    1,
+    "Eye of Frost"
+   ],
+   [
+    3,
+    "Iron Shards"
+   ],
+   [
+    2,
+    "Fragment of Ascension"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Iron Sword",
+  "min": 21,
+  "max": 25,
+  "ingredients": [
+   [
+    5,
+    "iron bar"
+   ],
+   [
+    1,
+    "Aquamarine Dust"
+   ],
+   [
+    3,
+    "Bronze Shards"
+   ],
+   [
+    2,
+    "Fragment of Ascension"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Breastplate",
+  "min": 21,
+  "max": 25,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Eye of Flame"
+   ],
+   [
+    1,
+    "Eye of Frost"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Gloves",
+  "min": 22,
+  "max": 26,
+  "ingredients": [
+   [
+    2,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Blasting"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Axe",
+  "min": 22,
+  "max": 26,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Pyrite"
+   ],
+   [
+    1,
+    "Fragment of Blasting"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Greaves",
+  "min": 22,
+  "max": 26,
+  "ingredients": [
+   [
+    2,
+    "steel bar"
+   ],
+   [
+    2,
+    "Eye of Flame"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Shield",
+  "min": 23,
+  "max": 27,
+  "ingredients": [
+   [
+    4,
+    "steel bar"
+   ],
+   [
+    1,
+    "Garnet Dust"
+   ],
+   [
+    1,
+    "Fragment of Damnation"
+   ]
+  ]
+ },
+ {
+  "name": "Iron Boots",
+  "min": 23,
+  "max": 27,
+  "ingredients": [
+   [
+    2,
+    "iron bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Damnation"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Steel Axe",
+  "min": 23,
+  "max": 27,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    3,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Pyrite"
+   ],
+   [
+    2,
+    "Fragment of Blasting"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Dagger",
+  "min": 24,
+  "max": 28,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    1,
+    "Fragment of Damnation"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Codpiece",
+  "min": 25,
+  "max": 29,
+  "ingredients": [
+   [
+    2,
+    "steel bar"
+   ],
+   [
+    1,
+    "Garnet"
+   ],
+   [
+    1,
+    "Fragment of Shadow"
+   ],
+   [
+    1,
+    "Fragment of Willy"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Steel Sword",
+  "min": 25,
+  "max": 29,
+  "ingredients": [
+   [
+    3,
+    "steel bar"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Pyrite"
+   ],
+   [
+    1,
+    "Fragment of Damnation"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Spear",
+  "min": 26,
+  "max": 30,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Willy"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Steel Sword",
+  "min": 26,
+  "max": 30,
+  "ingredients": [
+   [
+    5,
+    "steel bar"
+   ],
+   [
+    3,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Roan's Tears"
+   ],
+   [
+    2,
+    "Fragment of Damnation"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Helmet",
+  "min": 26,
+  "max": 30,
+  "ingredients": [
+   [
+    2,
+    "steel bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    1,
+    "Fragment of Destruction"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Silver Spear",
+  "min": 27,
+  "max": 31,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    3,
+    "Steel Shards"
+   ],
+   [
+    2,
+    "Fragment of Willy"
+   ],
+   [
+    2,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Gloves",
+  "min": 27,
+  "max": 31,
+  "ingredients": [
+   [
+    2,
+    "steel bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Water"
+   ]
+  ]
+ },
+ {
+  "name": "Steel Boots",
+  "min": 28,
+  "max": 32,
+  "ingredients": [
+   [
+    2,
+    "steel bar"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Soul"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Lance",
+  "min": 28,
+  "max": 32,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Beryl Dust"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Destruction"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Silver Lance",
+  "min": 29,
+  "max": 33,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    1,
+    "Beryl"
+   ],
+   [
+    3,
+    "Steel Shards"
+   ],
+   [
+    2,
+    "Fragment of Destruction"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Platemail",
+  "min": 30,
+  "max": 34,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    1,
+    "Beryl Dust"
+   ],
+   [
+    1,
+    "Iron Shards"
+   ],
+   [
+    1,
+    "Fragment of Compassion"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Mace",
+  "min": 30,
+  "max": 34,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Tourmaline Dust"
+   ],
+   [
+    1,
+    "Fragment of Compassion"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Silver Mace",
+  "min": 31,
+  "max": 35,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    3,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    2,
+    "Fragment of Compassion"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Breastplate",
+  "min": 31,
+  "max": 35,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Beryl Dust"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Axe",
+  "min": 32,
+  "max": 36,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Roan's Tears"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Knowledge"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Greaves",
+  "min": 32,
+  "max": 36,
+  "ingredients": [
+   [
+    2,
+    "silver bar"
+   ],
+   [
+    1,
+    "Garnet Dust"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Silver Axe",
+  "min": 33,
+  "max": 37,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    1,
+    "Roan's Tears"
+   ],
+   [
+    3,
+    "Steel Shards"
+   ],
+   [
+    2,
+    "Fragment of Knowledge"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Shield",
+  "min": 33,
+  "max": 37,
+  "ingredients": [
+   [
+    4,
+    "silver bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Dagger",
+  "min": 34,
+  "max": 38,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Tourmaline Dust"
+   ],
+   [
+    1,
+    "Fragment of Knowledge"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Silver Sword",
+  "min": 35,
+  "max": 39,
+  "ingredients": [
+   [
+    3,
+    "silver bar"
+   ],
+   [
+    1,
+    "Beryl Dust"
+   ],
+   [
+    1,
+    "Steel Shards"
+   ],
+   [
+    1,
+    "Fragment of Knowledge"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Codpiece",
+  "min": 35,
+  "max": 39,
+  "ingredients": [
+   [
+    2,
+    "silver bar"
+   ],
+   [
+    1,
+    "Fragment of Knowledge"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Spear",
+  "min": 36,
+  "max": 40,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Water"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Silver Sword",
+  "min": 36,
+  "max": 40,
+  "ingredients": [
+   [
+    5,
+    "silver bar"
+   ],
+   [
+    1,
+    "Eye of Air"
+   ],
+   [
+    3,
+    "Steel Shards"
+   ],
+   [
+    2,
+    "Fragment of Knowledge"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Helmet",
+  "min": 36,
+  "max": 40,
+  "ingredients": [
+   [
+    2,
+    "silver bar"
+   ],
+   [
+    1,
+    "Roan's Tears"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Gloves",
+  "min": 37,
+  "max": 41,
+  "ingredients": [
+   [
+    2,
+    "silver bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Tourmaline Dust"
+   ],
+   [
+    1,
+    "Fragment of Destruction"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Gold Spear",
+  "min": 37,
+  "max": 41,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    3,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    2,
+    "Essence of Water"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Lance",
+  "min": 38,
+  "max": 42,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Shadow"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Silver Boots",
+  "min": 38,
+  "max": 42,
+  "ingredients": [
+   [
+    2,
+    "silver bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Tourmaline Dust"
+   ],
+   [
+    1,
+    "Fragment of Blasting"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Gold Lance",
+  "min": 39,
+  "max": 43,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    1,
+    "Eye of Air"
+   ],
+   [
+    3,
+    "Silver Shards"
+   ],
+   [
+    2,
+    "Essence of Shadow"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Mace",
+  "min": 40,
+  "max": 44,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Topaz Dust"
+   ],
+   [
+    1,
+    "Essence of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Platemail",
+  "min": 40,
+  "max": 44,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    2,
+    "Amethyst"
+   ],
+   [
+    1,
+    "Essence of Light"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Gold Mace",
+  "min": 41,
+  "max": 45,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    3,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Topaz"
+   ],
+   [
+    2,
+    "Essence of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Breastplate",
+  "min": 41,
+  "max": 45,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    1,
+    "Essence of Light"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Axe",
+  "min": 42,
+  "max": 46,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Amethyst"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Rejuvenation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Greaves",
+  "min": 42,
+  "max": 46,
+  "ingredients": [
+   [
+    2,
+    "gold bar"
+   ],
+   [
+    1,
+    "Topaz"
+   ],
+   [
+    1,
+    "Essence of Water"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Gold Axe",
+  "min": 43,
+  "max": 47,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    1,
+    "Amethyst"
+   ],
+   [
+    3,
+    "Silver Shards"
+   ],
+   [
+    2,
+    "Essence of Rejuvenation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Shield",
+  "min": 43,
+  "max": 47,
+  "ingredients": [
+   [
+    4,
+    "gold bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Water"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Dagger",
+  "min": 44,
+  "max": 48,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Topaz Dust"
+   ],
+   [
+    1,
+    "Essence of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Codpiece",
+  "min": 45,
+  "max": 49,
+  "ingredients": [
+   [
+    2,
+    "gold bar"
+   ],
+   [
+    1,
+    "Pyrite Dust"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Gold Sword",
+  "min": 45,
+  "max": 49,
+  "ingredients": [
+   [
+    3,
+    "gold bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Topaz"
+   ],
+   [
+    1,
+    "Essence of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Helmet",
+  "min": 46,
+  "max": 50,
+  "ingredients": [
+   [
+    2,
+    "gold bar"
+   ],
+   [
+    1,
+    "Alexandrite Dust"
+   ],
+   [
+    1,
+    "Essence of Might"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Gold Sword",
+  "min": 46,
+  "max": 50,
+  "ingredients": [
+   [
+    5,
+    "gold bar"
+   ],
+   [
+    1,
+    "Eye of Air"
+   ],
+   [
+    3,
+    "Silver Shards"
+   ],
+   [
+    2,
+    "Essence of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Spear",
+  "min": 46,
+  "max": 50,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Pyrite"
+   ],
+   [
+    1,
+    "Essence of Soul"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Gloves",
+  "min": 47,
+  "max": 51,
+  "ingredients": [
+   [
+    2,
+    "gold bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Topaz Dust"
+   ],
+   [
+    1,
+    "Essence of Light"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Mithril Spear",
+  "min": 47,
+  "max": 51,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    3,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    2,
+    "Essence of Soul"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Gold Boots",
+  "min": 48,
+  "max": 52,
+  "ingredients": [
+   [
+    2,
+    "gold bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Essence of Might"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Lance",
+  "min": 48,
+  "max": 52,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Mithril Lance",
+  "min": 49,
+  "max": 53,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Amethyst"
+   ],
+   [
+    3,
+    "Gold Shards"
+   ],
+   [
+    2,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Mace",
+  "min": 50,
+  "max": 54,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Happy Ed's Tears"
+   ],
+   [
+    1,
+    "Essence of Ascension"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Platemail",
+  "min": 50,
+  "max": 54,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Essence of Soul"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Breastplate",
+  "min": 51,
+  "max": 55,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Essence of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Spear",
+  "min": 51,
+  "max": 55,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Mithril Mace",
+  "min": 51,
+  "max": 55,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    3,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Happy Ed's Tears"
+   ],
+   [
+    2,
+    "Essence of Ascension"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Greaves",
+  "min": 52,
+  "max": 56,
+  "ingredients": [
+   [
+    2,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Topaz Dust"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Titanium Spear",
+  "min": 52,
+  "max": 56,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Axe",
+  "min": 52,
+  "max": 56,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Essence of Blasting"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Shield",
+  "min": 53,
+  "max": 57,
+  "ingredients": [
+   [
+    4,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Core of Flame"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Lance",
+  "min": 53,
+  "max": 57,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Ascension"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Mithril Axe",
+  "min": 53,
+  "max": 57,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    3,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    2,
+    "Essence of Blasting"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Titanium Lance",
+  "min": 54,
+  "max": 58,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Ascension"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Dagger",
+  "min": 54,
+  "max": 58,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Tourmaline Dust"
+   ],
+   [
+    1,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Codpiece",
+  "min": 55,
+  "max": 59,
+  "ingredients": [
+   [
+    2,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Beryl Dust"
+   ],
+   [
+    1,
+    "Bronze Shards"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Platemail",
+  "min": 55,
+  "max": 59,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Happy Ed's Tears"
+   ],
+   [
+    2,
+    "Peridot"
+   ],
+   [
+    1,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Mithril Sword",
+  "min": 55,
+  "max": 59,
+  "ingredients": [
+   [
+    3,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    1,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Mace",
+  "min": 55,
+  "max": 59,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Core of Flame"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Blasting"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Helmet",
+  "min": 56,
+  "max": 60,
+  "ingredients": [
+   [
+    2,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Tourmaline"
+   ],
+   [
+    1,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Breastplate",
+  "min": 56,
+  "max": 60,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor"
+   ],
+   [
+    1,
+    "Topaz Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Spear",
+  "min": 56,
+  "max": 60,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Titanium Mace",
+  "min": 56,
+  "max": 60,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    2,
+    "Core of Flame"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Blasting"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Mithril Sword",
+  "min": 56,
+  "max": 60,
+  "ingredients": [
+   [
+    5,
+    "mithril bar"
+   ],
+   [
+    3,
+    "Gold Shards"
+   ],
+   [
+    2,
+    "Happy Ed's Tears"
+   ],
+   [
+    2,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Gloves",
+  "min": 57,
+  "max": 61,
+  "ingredients": [
+   [
+    2,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Rage"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Greaves",
+  "min": 57,
+  "max": 61,
+  "ingredients": [
+   [
+    2,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Essence of Rejuvenation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Ebon Spear",
+  "min": 57,
+  "max": 61,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Hematite"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Axe",
+  "min": 57,
+  "max": 61,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Mithril Boots",
+  "min": 58,
+  "max": 62,
+  "ingredients": [
+   [
+    2,
+    "mithril bar"
+   ],
+   [
+    1,
+    "Silver Shards"
+   ],
+   [
+    1,
+    "Essence of Might"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Shield",
+  "min": 58,
+  "max": 62,
+  "ingredients": [
+   [
+    4,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Titanium Axe",
+  "min": 58,
+  "max": 62,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Damnation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Lance",
+  "min": 58,
+  "max": 62,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Willy"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Ebon Lance",
+  "min": 59,
+  "max": 63,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Heliodor"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Willy"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Dagger",
+  "min": 59,
+  "max": 63,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Willy"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Codpiece",
+  "min": 60,
+  "max": 64,
+  "ingredients": [
+   [
+    2,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Amethyst Dust"
+   ],
+   [
+    1,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Platemail",
+  "min": 60,
+  "max": 64,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Core of Flame"
+   ],
+   [
+    1,
+    "Core of Frost"
+   ],
+   [
+    1,
+    "Essence of Compassion"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Titanium Sword",
+  "min": 60,
+  "max": 64,
+  "ingredients": [
+   [
+    3,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Willy"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Mace",
+  "min": 60,
+  "max": 64,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Core of Flame"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Destruction"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Helmet",
+  "min": 61,
+  "max": 65,
+  "ingredients": [
+   [
+    2,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Topaz"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Breastplate",
+  "min": 61,
+  "max": 65,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Core of Earth"
+   ],
+   [
+    1,
+    "Essence of The Unseen"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Titanium Sword",
+  "min": 61,
+  "max": 65,
+  "ingredients": [
+   [
+    5,
+    "titanium bar"
+   ],
+   [
+    2,
+    "Heliodor"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Willy"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Ebon Mace",
+  "min": 61,
+  "max": 65,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    4,
+    "Core of Flame"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Destruction"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Spear",
+  "min": 61,
+  "max": 65,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Greaves",
+  "min": 62,
+  "max": 66,
+  "ingredients": [
+   [
+    2,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Gloves",
+  "min": 62,
+  "max": 66,
+  "ingredients": [
+   [
+    2,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Axe",
+  "min": 62,
+  "max": 66,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Compassion"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Adamantium Spear",
+  "min": 62,
+  "max": 66,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Peridot"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Shield",
+  "min": 63,
+  "max": 67,
+  "ingredients": [
+   [
+    4,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Topaz"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Titanium Boots",
+  "min": 63,
+  "max": 67,
+  "ingredients": [
+   [
+    2,
+    "titanium bar"
+   ],
+   [
+    1,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Ebon Axe",
+  "min": 63,
+  "max": 67,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Hematite"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Compassion"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Lance",
+  "min": 63,
+  "max": 67,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Frost"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Dagger",
+  "min": 64,
+  "max": 68,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Knowledge"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Adamantium Lance",
+  "min": 64,
+  "max": 68,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    2,
+    "Core of Frost"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Codpiece",
+  "min": 65,
+  "max": 69,
+  "ingredients": [
+   [
+    2,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Heliodor Dust"
+   ],
+   [
+    1,
+    "Hematite Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Mace",
+  "min": 65,
+  "max": 69,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Peridot"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Ebon Sword",
+  "min": 65,
+  "max": 69,
+  "ingredients": [
+   [
+    3,
+    "ebon bar"
+   ],
+   [
+    2,
+    "Heliodor"
+   ],
+   [
+    1,
+    "Mithril Shards"
+   ],
+   [
+    1,
+    "Essence of Knowledge"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Platemail",
+  "min": 65,
+  "max": 69,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Opal"
+   ],
+   [
+    2,
+    "Pearl"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Helmet",
+  "min": 66,
+  "max": 70,
+  "ingredients": [
+   [
+    2,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Hematite"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Ebon Sword",
+  "min": 66,
+  "max": 70,
+  "ingredients": [
+   [
+    5,
+    "ebon bar"
+   ],
+   [
+    4,
+    "Heliodor"
+   ],
+   [
+    3,
+    "Mithril Shards"
+   ],
+   [
+    2,
+    "Essence of Knowledge"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Spear",
+  "min": 66,
+  "max": 70,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Breastplate",
+  "min": 66,
+  "max": 70,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ],
+   [
+    1,
+    "Heart of Light"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Adamantium Mace",
+  "min": 66,
+  "max": 70,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    2,
+    "Peridot"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Gloves",
+  "min": 67,
+  "max": 71,
+  "ingredients": [
+   [
+    2,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Axe",
+  "min": 67,
+  "max": 71,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Frost"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Greaves",
+  "min": 67,
+  "max": 71,
+  "ingredients": [
+   [
+    2,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Obsidian Spear",
+  "min": 67,
+  "max": 71,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Peridot"
+   ],
+   [
+    2,
+    "Heart of Light"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Ebon Boots",
+  "min": 68,
+  "max": 72,
+  "ingredients": [
+   [
+    2,
+    "ebon bar"
+   ],
+   [
+    1,
+    "Gold Shards"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Lance",
+  "min": 68,
+  "max": 72,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Core of Frost"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Shield",
+  "min": 68,
+  "max": 72,
+  "ingredients": [
+   [
+    4,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Adamantium Axe",
+  "min": 68,
+  "max": 72,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Earth"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Dagger",
+  "min": 69,
+  "max": 73,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Earth"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Obsidian Lance",
+  "min": 69,
+  "max": 73,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    4,
+    "Core of Frost"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Codpiece",
+  "min": 70,
+  "max": 74,
+  "ingredients": [
+   [
+    2,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Mace",
+  "min": 70,
+  "max": 74,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Adamantium Sword",
+  "min": 70,
+  "max": 74,
+  "ingredients": [
+   [
+    3,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Earth"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Platemail",
+  "min": 70,
+  "max": 74,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Opal"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Helmet",
+  "min": 71,
+  "max": 75,
+  "ingredients": [
+   [
+    2,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Core of Air"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Breastplate",
+  "min": 71,
+  "max": 75,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Obsidian Mace",
+  "min": 71,
+  "max": 75,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    4,
+    "Peridot"
+   ],
+   [
+    2,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Adamantium Sword",
+  "min": 71,
+  "max": 75,
+  "ingredients": [
+   [
+    5,
+    "adamantium bar"
+   ],
+   [
+    2,
+    "Core of Earth"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Spear",
+  "min": 71,
+  "max": 75,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Pearl"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Gloves",
+  "min": 72,
+  "max": 76,
+  "ingredients": [
+   [
+    2,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Greaves",
+  "min": 72,
+  "max": 76,
+  "ingredients": [
+   [
+    2,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Axe",
+  "min": 72,
+  "max": 76,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Core of Frost"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Nethernium Spear",
+  "min": 72,
+  "max": 76,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    2,
+    "Pearl"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Shadow"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Adamantium Boots",
+  "min": 73,
+  "max": 77,
+  "ingredients": [
+   [
+    2,
+    "adamantium bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Shield",
+  "min": 73,
+  "max": 77,
+  "ingredients": [
+   [
+    4,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Obsidian Axe",
+  "min": 73,
+  "max": 77,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Core of Earth"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Lance",
+  "min": 73,
+  "max": 77,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Core of Air"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Dagger",
+  "min": 74,
+  "max": 78,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Core of Earth"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Nethernium Lance",
+  "min": 74,
+  "max": 78,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    2,
+    "Core of Air"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Shadow"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Codpiece",
+  "min": 75,
+  "max": 79,
+  "ingredients": [
+   [
+    2,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Heart of Water"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Obsidian Sword",
+  "min": 75,
+  "max": 79,
+  "ingredients": [
+   [
+    3,
+    "obsidian bar"
+   ],
+   [
+    2,
+    "Core of Earth"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Platemail",
+  "min": 75,
+  "max": 79,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    2,
+    "Ghoti's Tears"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Mace",
+  "min": 75,
+  "max": 79,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Helmet",
+  "min": 76,
+  "max": 80,
+  "ingredients": [
+   [
+    2,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Breastplate",
+  "min": 76,
+  "max": 80,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Peridot Dust"
+   ],
+   [
+    1,
+    "Star of Flame"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Nethernium Mace",
+  "min": 76,
+  "max": 80,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    2,
+    "Pearl Dust"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Rejuvenation"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Obsidian Sword",
+  "min": 76,
+  "max": 80,
+  "ingredients": [
+   [
+    5,
+    "obsidian bar"
+   ],
+   [
+    4,
+    "Core of Earth"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    2,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Spear",
+  "min": 76,
+  "max": 80,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Star of Flame"
+   ],
+   [
+    1,
+    "Heart of Rejuvenation"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Greaves",
+  "min": 77,
+  "max": 81,
+  "ingredients": [
+   [
+    2,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Opal"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Gloves",
+  "min": 77,
+  "max": 81,
+  "ingredients": [
+   [
+    2,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Voidstone Spear",
+  "min": 77,
+  "max": 81,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    2,
+    "Star of Flame"
+   ],
+   [
+    2,
+    "Heart of Rejuvenation"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Axe",
+  "min": 77,
+  "max": 81,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Obsidian Boots",
+  "min": 78,
+  "max": 82,
+  "ingredients": [
+   [
+    2,
+    "obsidian bar"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Shield",
+  "min": 78,
+  "max": 82,
+  "ingredients": [
+   [
+    4,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Heart of Shadow"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Nethernium Axe",
+  "min": 78,
+  "max": 82,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Opal"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of Rage"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Lance",
+  "min": 78,
+  "max": 82,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Diamond"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Voidstone Lance",
+  "min": 79,
+  "max": 83,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Star of Frost"
+   ],
+   [
+    2,
+    "Heart of Rage"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Dagger",
+  "min": 79,
+  "max": 83,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of Soul"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Codpiece",
+  "min": 80,
+  "max": 84,
+  "ingredients": [
+   [
+    2,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Mace",
+  "min": 80,
+  "max": 84,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Star of Frost"
+   ],
+   [
+    1,
+    "Heart of Soul"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Platemail",
+  "min": 80,
+  "max": 84,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Diamond"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Nethernium Shards"
+   ],
+   [
+    1,
+    "Heart of Soul"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Nethernium Sword",
+  "min": 80,
+  "max": 84,
+  "ingredients": [
+   [
+    3,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ghoti's Tears"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "Heart of The Unseen"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Helmet",
+  "min": 81,
+  "max": 85,
+  "ingredients": [
+   [
+    2,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Breastplate",
+  "min": 81,
+  "max": 85,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Star of Flame"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Voidstone Mace",
+  "min": 81,
+  "max": 85,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Shansabyk's Tears"
+   ],
+   [
+    2,
+    "Heart of Soul"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Nethernium Sword",
+  "min": 81,
+  "max": 85,
+  "ingredients": [
+   [
+    5,
+    "nethernium bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ghoti's Tears"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "Heart of The Unseen"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Spear",
+  "min": 81,
+  "max": 85,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Emerald Dust"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Greaves",
+  "min": 82,
+  "max": 86,
+  "ingredients": [
+   [
+    2,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Core of Air"
+   ],
+   [
+    1,
+    "Opal"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Gloves",
+  "min": 82,
+  "max": 86,
+  "ingredients": [
+   [
+    2,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Heart of The Unseen"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Phasemetal Spear",
+  "min": 82,
+  "max": 86,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Axe",
+  "min": 82,
+  "max": 86,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Heart of The Unseen"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Nethernium Boots",
+  "min": 83,
+  "max": 87,
+  "ingredients": [
+   [
+    2,
+    "nethernium bar"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Shield",
+  "min": 83,
+  "max": 87,
+  "ingredients": [
+   [
+    4,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "Heart of Soul"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Voidstone Axe",
+  "min": 83,
+  "max": 87,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    2,
+    "Diamond"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    2,
+    "Heart of The Unseen"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Lance",
+  "min": 83,
+  "max": 87,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Phasemetal Lance",
+  "min": 84,
+  "max": 88,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Star of Air"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Dagger",
+  "min": 84,
+  "max": 88,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Heart of Ascension"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Codpiece",
+  "min": 85,
+  "max": 89,
+  "ingredients": [
+   [
+    2,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "Pearl Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Platemail",
+  "min": 85,
+  "max": 89,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    2,
+    "Emerald"
+   ],
+   [
+    1,
+    "Emerald Dust"
+   ],
+   [
+    1,
+    "Sapphire"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Voidstone Sword",
+  "min": 85,
+  "max": 89,
+  "ingredients": [
+   [
+    3,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    2,
+    "Shansabyk's Tears"
+   ],
+   [
+    2,
+    "Heart of Ascension"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Mace",
+  "min": 85,
+  "max": 89,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Emerald Dust"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Helmet",
+  "min": 86,
+  "max": 90,
+  "ingredients": [
+   [
+    2,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Shansabyk's Tears"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Breastplate",
+  "min": 86,
+  "max": 90,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Sapphire"
+   ],
+   [
+    1,
+    "Heart of Soul"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Voidstone Sword",
+  "min": 86,
+  "max": 90,
+  "ingredients": [
+   [
+    5,
+    "voidstone bar"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    3,
+    "Star of Frost"
+   ],
+   [
+    3,
+    "Heart of Ascension"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Phasemetal Mace",
+  "min": 86,
+  "max": 90,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Emerald"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Spear",
+  "min": 86,
+  "max": 90,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    2,
+    "Ruby"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Blasting"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Gloves",
+  "min": 87,
+  "max": 91,
+  "ingredients": [
+   [
+    2,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Nethernium Shards"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Greaves",
+  "min": 87,
+  "max": 91,
+  "ingredients": [
+   [
+    2,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Nethernium Shards"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Chaostone Spear",
+  "min": 87,
+  "max": 91,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    6,
+    "Nethernium Shards"
+   ],
+   [
+    6,
+    "Phasemetal Shards"
+   ],
+   [
+    4,
+    "Ruby"
+   ],
+   [
+    6,
+    "Voidstone Shards"
+   ],
+   [
+    2,
+    "Heart of Blasting"
+   ],
+   [
+    3,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Axe",
+  "min": 87,
+  "max": 91,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Emerald Dust"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Voidstone Boots",
+  "min": 88,
+  "max": 92,
+  "ingredients": [
+   [
+    2,
+    "voidstone bar"
+   ],
+   [
+    1,
+    "Nethernium Shards"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Shield",
+  "min": 88,
+  "max": 92,
+  "ingredients": [
+   [
+    4,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Emerald"
+   ],
+   [
+    1,
+    "Heart of Blasting"
+   ],
+   [
+    1,
+    "minor gem"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Phasemetal Axe",
+  "min": 88,
+  "max": 92,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Emerald"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Lance",
+  "min": 88,
+  "max": 92,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Damnation"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Chaostone Lance",
+  "min": 89,
+  "max": 93,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    6,
+    "Nethernium Shards"
+   ],
+   [
+    6,
+    "Phasemetal Shards"
+   ],
+   [
+    2,
+    "Sapphire"
+   ],
+   [
+    6,
+    "Voidstone Shards"
+   ],
+   [
+    2,
+    "Heart of Damnation"
+   ],
+   [
+    3,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Dagger",
+  "min": 89,
+  "max": 93,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Sapphire"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Platemail",
+  "min": 90,
+  "max": 94,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    2,
+    "Cancer's Tears"
+   ],
+   [
+    2,
+    "Ruby"
+   ],
+   [
+    1,
+    "Heart of Knowledge"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Mace",
+  "min": 90,
+  "max": 94,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "Ruby"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Willy"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Phasemetal Sword",
+  "min": 90,
+  "max": 94,
+  "ingredients": [
+   [
+    3,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Adamantium Shards"
+   ],
+   [
+    1,
+    "Ebon Shards"
+   ],
+   [
+    1,
+    "Obsidian Shards"
+   ],
+   [
+    1,
+    "Star of Air"
+   ],
+   [
+    1,
+    "Titanium Shards"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Codpiece",
+  "min": 91,
+  "max": 95,
+  "ingredients": [
+   [
+    2,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Star of Flame"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Breastplate",
+  "min": 91,
+  "max": 95,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Cancer's Tears"
+   ],
+   [
+    1,
+    "Ruby Dust"
+   ],
+   [
+    1,
+    "Heart of Compassion"
+   ],
+   [
+    1,
+    "major gem"
+   ],
+   [
+    1,
+    "minor gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Chaostone Mace",
+  "min": 91,
+  "max": 95,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    6,
+    "Nethernium Shards"
+   ],
+   [
+    6,
+    "Phasemetal Shards"
+   ],
+   [
+    2,
+    "Ruby"
+   ],
+   [
+    6,
+    "Voidstone Shards"
+   ],
+   [
+    2,
+    "Heart of Willy"
+   ],
+   [
+    3,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Phasemetal Sword",
+  "min": 91,
+  "max": 95,
+  "ingredients": [
+   [
+    5,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Adamantium Shards"
+   ],
+   [
+    3,
+    "Ebon Shards"
+   ],
+   [
+    3,
+    "Obsidian Shards"
+   ],
+   [
+    2,
+    "Star of Air"
+   ],
+   [
+    3,
+    "Titanium Shards"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Helmet",
+  "min": 92,
+  "max": 96,
+  "ingredients": [
+   [
+    2,
+    "phasemetal bar"
+   ],
+   [
+    3,
+    "Opal"
+   ],
+   [
+    1,
+    "Opal Dust"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Greaves",
+  "min": 92,
+  "max": 96,
+  "ingredients": [
+   [
+    2,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Ruby"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    1,
+    "Heart of Damnation"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Axe",
+  "min": 92,
+  "max": 96,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "Ruby Dust"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Destruction"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Shield",
+  "min": 93,
+  "max": 97,
+  "ingredients": [
+   [
+    4,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Ruby"
+   ],
+   [
+    1,
+    "Star of Earth"
+   ],
+   [
+    1,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Gloves",
+  "min": 93,
+  "max": 97,
+  "ingredients": [
+   [
+    2,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Rage"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Chaostone Axe",
+  "min": 93,
+  "max": 97,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    6,
+    "Nethernium Shards"
+   ],
+   [
+    6,
+    "Phasemetal Shards"
+   ],
+   [
+    2,
+    "Ruby"
+   ],
+   [
+    6,
+    "Voidstone Shards"
+   ],
+   [
+    2,
+    "Heart of Destruction"
+   ],
+   [
+    3,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Phasemetal Boots",
+  "min": 94,
+  "max": 98,
+  "ingredients": [
+   [
+    2,
+    "phasemetal bar"
+   ],
+   [
+    1,
+    "Diamond Dust"
+   ],
+   [
+    1,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Might"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Dagger",
+  "min": 94,
+  "max": 98,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Cancer's Tears"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Compassion"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Codpiece",
+  "min": 95,
+  "max": 99,
+  "ingredients": [
+   [
+    2,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Sapphire Dust"
+   ],
+   [
+    1,
+    "Heart of Willy"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "1-Handed Chaostone Sword",
+  "min": 95,
+  "max": 99,
+  "ingredients": [
+   [
+    3,
+    "chaostone bar"
+   ],
+   [
+    2,
+    "Cancer's Tears"
+   ],
+   [
+    3,
+    "Nethernium Shards"
+   ],
+   [
+    3,
+    "Phasemetal Shards"
+   ],
+   [
+    3,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "Heart of Knowledge"
+   ],
+   [
+    2,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Helmet",
+  "min": 96,
+  "max": 100,
+  "ingredients": [
+   [
+    2,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Emerald Dust"
+   ],
+   [
+    1,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "2-Handed Chaostone Sword",
+  "min": 96,
+  "max": 100,
+  "ingredients": [
+   [
+    5,
+    "chaostone bar"
+   ],
+   [
+    4,
+    "Cancer's Tears"
+   ],
+   [
+    6,
+    "Nethernium Shards"
+   ],
+   [
+    6,
+    "Phasemetal Shards"
+   ],
+   [
+    6,
+    "Voidstone Shards"
+   ],
+   [
+    2,
+    "Heart of Knowledge"
+   ],
+   [
+    3,
+    "major gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Gloves",
+  "min": 97,
+  "max": 101,
+  "ingredients": [
+   [
+    2,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Chaostone Shards"
+   ],
+   [
+    1,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ },
+ {
+  "name": "Chaostone Boots",
+  "min": 98,
+  "max": 102,
+  "ingredients": [
+   [
+    2,
+    "chaostone bar"
+   ],
+   [
+    1,
+    "Chaostone Shards"
+   ],
+   [
+    1,
+    "Phasemetal Shards"
+   ],
+   [
+    1,
+    "Voidstone Shards"
+   ],
+   [
+    1,
+    "standard gem"
+   ]
+  ]
+ }
+]

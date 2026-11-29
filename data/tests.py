@@ -113,11 +113,18 @@ class MonsterTests(ApiTestBase):
         self.assertEqual(mob.parent_area, self.area)
         self.assertEqual(mob.parent_room, self.room)
 
-    def test_monster_unknown_room_warns(self):
+    def test_monster_in_an_unstored_room_adds_the_room(self):
         self.auth()
         res = self.client.post('/api/monster/', {'roomID': 5, 'parent_area': 'Mystic Forest', 'short': 'Bat'}, format='json')
         self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.data['warnings'], ['No room with roomID 5'])
+        self.assertEqual(res.data['warnings'], ["Room 5 wasn't stored yet, added it with just its number"])
+        room = models.Room.objects.get(roomID=5)
+        self.assertEqual(room.parent_area, self.area)
+        self.assertEqual(models.Monster.objects.get(short='Bat').parent_room, room)
+        # Posting the room later fills it in, still one record
+        self.client.post('/api/room/', {'roomID': 5, 'room_short': 'A cave'}, format='json')
+        self.assertEqual(models.Room.objects.filter(roomID=5).count(), 1)
+        self.assertEqual(models.Room.objects.get(roomID=5).room_short, 'A cave')
 
     def test_monster_without_short_is_a_400(self):
         self.auth()
@@ -200,10 +207,21 @@ class SatchelTests(ApiTestBase):
         self.assertEqual((res.data['created'], res.data['updated']), (0, 1))
         self.assertEqual(models.Crafting_Satchel.objects.get(component__component_name='ruby').quantity, 7)
 
-    def test_unknown_component_saves_nothing(self):
-        # This used to return a 500, after saving the entries before the bad one
+    def test_things_that_arent_components_are_skipped(self):
+        # A satchel also holds bars, vegetables and tears. Those are listed, the rest is saved
         self.auth()
-        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 3), self.entry('unobtainium', 'good', 1)], format='json')
+        res = self.client.post('/api/satchel/', [
+            self.entry('ruby', 'good', 3), self.entry('Asparagus', 'good', 1),
+            self.entry('Chaostone Bar', 'legendary', 42), self.entry('asparagus', 'poor', 2),
+        ], format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['created'], 1)
+        self.assertEqual(res.data['skipped'], ['asparagus', 'chaostone bar'])
+        self.assertEqual(models.Crafting_Satchel.objects.count(), 1)
+
+    def test_a_bad_entry_saves_nothing(self):
+        self.auth()
+        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 3), self.entry('tigers eye', 'shiny', 1)], format='json')
         self.assertEqual(res.status_code, 400)
         self.assertEqual(str(res.data['entry']), '2')
         self.assertEqual(models.Crafting_Satchel.objects.count(), 0)
@@ -267,8 +285,8 @@ class DedupeTests(ApiTestBase):
         self.post('monster', {**mob, 'roomID': 1234})
         self.post('monster', {**mob, 'roomID': 1235})
         self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
-        # A post where the room isn't known doesn't wipe the room
-        self.post('monster', {**mob, 'roomID': 9999})
+        # A post without a room doesn't wipe the room
+        self.post('monster', mob)
         self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
 
     def test_same_item_twice_is_one_record(self):
@@ -279,15 +297,697 @@ class DedupeTests(ApiTestBase):
         self.assertEqual(models.Item.objects.count(), 1)
         self.assertEqual(models.Item.objects.get().parent_room, self.room)
 
-    def test_same_name_different_stats_is_a_different_item(self):
+    def test_same_name_different_numbers_is_the_same_item(self):
+        # Numbers depend on who examines it (Appraisal, lore), so they update the item
         self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '20'})
         self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '25'})
+        self.assertEqual(models.Item.objects.filter(short='A sword').count(), 1)
+        self.assertEqual(models.Item.objects.get(short='A sword').edged, 25)
+
+    def test_same_name_different_description_is_a_different_item(self):
+        self.post('item', {'short': 'A sword', 'description': 'Rusty.'})
+        self.post('item', {'short': 'A sword', 'description': 'Gleaming.'})
         self.assertEqual(models.Item.objects.filter(short='A sword').count(), 2)
 
     def test_editing_in_the_admin_keeps_the_fingerprint_current(self):
-        item = models.Item.objects.create(short='A shield', slot='Shield', block=10)
+        item = models.Item.objects.create(short='A shield', slot='Shield', description='Round.')
         before = item.fingerprint
-        item.block = 12
+        item.description = 'Round and dented.'
         item.save()
         self.assertNotEqual(item.fingerprint, before)
         self.assertEqual(item.fingerprint, models.item_fingerprint(item))
+
+
+class MonsterItemLinkTests(ApiTestBase):
+    def test_item_links_to_the_monster_in_its_own_area(self):
+        other = models.Area.objects.create(name='Graveyard')
+        here = models.Monster.objects.create(short='A zombie', description='Shambles.', parent_area=self.area)
+        models.Monster.objects.create(short='A zombie', description='Rots.', parent_area=other)
+        self.auth()
+        res = self.client.post('/api/item/', {'short': 'A rusty axe', 'monster_short': 'A zombie', 'parent_area': 'Mystic Forest'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(models.Item.objects.get(pk=res.data['id']).parent_monster, here)
+
+
+class SightingTests(ApiTestBase):
+    """Each room a monster is posted from is a sighting, so its spread can be seen."""
+
+    def setUp(self):
+        super().setUp()
+        self.auth()
+        self.mob = {'parent_area': 'Mystic Forest', 'short': 'A zombie', 'description': 'It shambles.'}
+
+    def post_from(self, vnum, **extra):
+        return self.client.post('/api/monster/', {**self.mob, 'roomID': vnum, **extra}, format='json')
+
+    def test_rooms_and_counts(self):
+        self.post_from(1234, copies=3)
+        self.post_from(1234, copies=5)
+        self.post_from(1234, copies=2)
+        self.post_from(2000)
+        mob = models.Monster.objects.get(short='A zombie')
+        here = mob.sightings.get(room__roomID=1234)
+        self.assertEqual((here.times_seen, here.most_at_once), (3, 5))
+        self.assertEqual(mob.sightings.get(room__roomID=2000).times_seen, 1)
+
+        res = self.client.get(f'/api/monster/{mob.pk}/')
+        self.assertEqual((res.data['rooms_seen'], res.data['times_seen']), (2, 4))
+        first = res.data['sightings'][0]
+        self.assertEqual((first['roomID'], first['room_short'], first['area'], first['times_seen']),
+                         (1234, 'A clearing', 'Mystic Forest', 3))
+
+    def test_list_has_counts_but_not_the_rooms(self):
+        self.post_from(1234)
+        self.post_from(2000)
+        res = self.client.get('/api/monster/')
+        row = res.data['results'][0]
+        self.assertEqual((row['rooms_seen'], row['times_seen']), (2, 2))
+        self.assertNotIn('sightings', row)
+
+    def test_no_room_no_sighting(self):
+        self.client.post('/api/monster/', self.mob, format='json')
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+        res = self.client.get('/api/monster/')
+        self.assertEqual((res.data['results'][0]['rooms_seen'], res.data['results'][0]['times_seen']), (0, 0))
+
+    def test_bad_copies_counts_as_one(self):
+        self.post_from(1234, copies='lots')
+        self.assertEqual(models.MonsterSighting.objects.get().most_at_once, 1)
+
+    def test_different_monsters_same_room(self):
+        self.post_from(1234)
+        self.client.post('/api/monster/', {**self.mob, 'description': 'It is on fire.', 'roomID': 1234}, format='json')
+        self.assertEqual(models.MonsterSighting.objects.filter(room=self.room).count(), 2)
+
+
+class AdamantiumTests(ApiTestBase):
+    def test_adamantium_shards_found_by_the_games_spelling(self):
+        models.Crafting_Component.objects.create(component_name='adamantium shards', min_level=55, max_level=65)
+        self.auth()
+        entry = json.dumps({'character': 'toren', 'component': 'Adamantium Shards', 'component_quality': 'good', 'quantity': 6})
+        res = self.client.post('/api/satchel/', [entry], format='json')
+        self.assertEqual((res.status_code, res.data['created']), (200, 1))
+        self.assertNotIn('skipped', res.data)
+
+
+class ComponentTests(ApiTestBase):
+    def test_add_a_new_component_then_update_it(self):
+        self.auth()
+        res = self.client.post('/api/crafting_components/', {'component_name': 'Fava Bean', 'min_level': '60', 'max_level': '65'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        res = self.client.post('/api/crafting_components/', {'component_name': "fava  bean", 'min_level': 61, 'max_level': 66}, format='json')
+        self.assertEqual(res.status_code, 200)
+        c = models.Crafting_Component.objects.get()
+        self.assertEqual((c.component_name, c.min_level, c.max_level), ('fava bean', 61, 66))
+
+    def test_apostrophes_are_dropped_so_satchel_posts_find_it(self):
+        self.auth()
+        self.client.post('/api/crafting_components/', {'component_name': "Cancer's Tears", 'min_level': 70, 'max_level': 80}, format='json')
+        entry = json.dumps({'character': 'toren', 'component': 'Cancers Tears', 'component_quality': 'good', 'quantity': 12})
+        res = self.client.post('/api/satchel/', [entry], format='json')
+        self.assertEqual(res.data['created'], 1)
+
+    def test_needs_a_token_and_levels(self):
+        res = self.client.post('/api/crafting_components/', {'component_name': 'kiwi', 'min_level': 1, 'max_level': 2}, format='json')
+        self.assertEqual(res.status_code, 401)
+        self.auth()
+        res = self.client.post('/api/crafting_components/', {'component_name': 'kiwi'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('min_level', res.data)
+
+
+class CharacterTests(ApiTestBase):
+    def setUp(self):
+        super().setUp()
+        ruby = models.Crafting_Component.objects.create(component_name='ruby', min_level=80, max_level=90)
+        kiwi = models.Crafting_Component.objects.create(component_name='kiwi', min_level=1, max_level=5)
+        for quality, qty in (('good', 3), ('poor', 2)):
+            models.Crafting_Satchel.objects.create(character='byron', component=ruby, component_quality=quality, quantity=qty)
+        models.Crafting_Satchel.objects.create(character='byron', component=kiwi, component_quality='legendary', quantity=1)
+        models.Eternal_Powers.objects.create(character='byron', heal=True)
+        models.Eternal_Powers.objects.create(character='toren')
+
+    def test_list(self):
+        res = self.client.get('/api/characters/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data, [
+            {'name': 'byron', 'has_eternal_powers': True, 'satchel_entries': 3, 'level': None, 'guild': ''},
+            {'name': 'toren', 'has_eternal_powers': True, 'satchel_entries': 0, 'level': None, 'guild': ''},
+        ])
+
+    def test_one_character(self):
+        res = self.client.get('/api/characters/Byron/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['name'], 'byron')
+        self.assertTrue(res.data['eternal_powers']['heal'])
+        self.assertEqual(res.data['satchel'], [
+            {'component': 'kiwi', 'min_level': 1, 'max_level': 5, 'legendary': 1, 'superior': 0, 'good': 0, 'average': 0, 'poor': 0, 'total': 1},
+            {'component': 'ruby', 'min_level': 80, 'max_level': 90, 'legendary': 0, 'superior': 0, 'good': 3, 'average': 0, 'poor': 2, 'total': 5},
+        ])
+
+    def test_unknown_character(self):
+        self.assertEqual(self.client.get('/api/characters/nobody/').status_code, 404)
+
+    def test_no_profile_yet(self):
+        self.assertIsNone(self.client.get('/api/characters/toren/').data['profile'])
+
+
+class CharacterPostTests(ApiTestBase):
+    """apiPostCharacter: score fields plus the raw stats, eq and i lines, as 3kdb trims them."""
+
+    STATS = ['Ability Stats for Byron', 'Stat           Value  Real  Adj', '-------------------------------',
+             'Strength     :   303  (275) +28', 'Dexterity    :   399  (275) +124', 'Max HP       :  8450  (4094) +4356']
+    EQ = ['Wielded:      The Rod of Lordly Might', 'On fingers:   Ring of Spite, tiger\'s eye (malevolent)',
+          'Ceramic Ring of Pickling', 'Ring of Hearts', 'Unknown:      Zelligar\'s Headband -=|[.oOo.]|=-',
+          'Resistances:  High  High  High  Low']
+    INV = ['# Item', '-- -------------------------------------------------------------',
+           '11 A Nasty Turkey Waddle.', '1 *Gauntlets of Blood (worn on hands).',
+           '1 *Balangool Armour (Bright Green Aura) (gemchanted with legendary major',
+           'insight) (worn adhered to skin).', '2 *holy torch (lit).',
+           '81050 coins (weightless)', 'You are collapsing under your load.']
+
+    def body(self, **extra):
+        b = {'name': 'Byron', 'has_score': '1', 'level': '150', 'level_title': 'the Legend', 'guild': 'Bard',
+             'guild_level': '45', 'kills': '1,234', 'deaths': '7', 'explore': '42.5%'}
+        b.update({f'stats_{n}': line for n, line in enumerate(self.STATS, 1)})
+        b.update({f'eq_{n}': line for n, line in enumerate(self.EQ, 1)})
+        b.update({f'inv_{n}': line for n, line in enumerate(self.INV, 1)})
+        b.update(extra)
+        return b
+
+    def test_post_and_read_back(self):
+        self.auth()
+        res = self.client.post('/api/characters/', self.body(), format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data['parts'], ['score', 'stats', 'equipment (5)', 'inventory (4)'])
+
+        page = self.client.get('/api/characters/byron/').data
+        p = page['profile']
+        self.assertEqual((p['level'], p['guild'], p['kills'], p['deaths']), (150, 'Bard', 1234, 7))
+        self.assertEqual((p['strength'], p['strength_real'], p['max_hp'], p['max_hp_real']), (303, 275, 8450, 4094))
+        self.assertEqual(p['resistances'], 'High High High Low')
+        self.assertEqual([e['slot'] for e in p['equipment']], ['Wielded', 'On fingers', 'On fingers', 'On fingers', 'Unknown'])
+        self.assertEqual(p['inventory'][2], {'quantity': 1, 'name': 'Balangool Armour (Bright Green Aura) (gemchanted with legendary major insight)', 'kept': True, 'state': 'worn adhered to skin', 'item_id': None, 'items': 0})
+        self.assertEqual(p['inventory'][3]['state'], 'lit')
+        self.assertEqual((p['coins'], p['encumbrance']), (81050, 'collapsing under your load'))
+        listed = self.client.get('/api/characters/').data
+        self.assertEqual((listed[0]['name'], listed[0]['level'], listed[0]['guild']), ('byron', 150, 'Bard'))
+
+    def test_a_new_eq_replaces_the_old(self):
+        self.auth()
+        self.client.post('/api/characters/', self.body(), format='json')
+        res = self.client.post('/api/characters/', {'name': 'byron', 'eq_1': 'Head:         A paper hat'}, format='json')
+        self.assertEqual((res.status_code, res.data['parts']), (200, ['equipment (1)']))
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'], [{'slot': 'Head', 'item': 'A paper hat', 'item_id': None, 'items': 0}])
+        # Parts not posted are kept
+        self.assertEqual((p['strength'], len(p['inventory'])), (303, 4))
+
+    def test_needs_a_token_and_a_name(self):
+        self.assertEqual(self.client.post('/api/characters/', self.body(), format='json').status_code, 401)
+        self.auth()
+        self.assertEqual(self.client.post('/api/characters/', {'level': 1}, format='json').status_code, 400)
+
+
+class ScoreAndGuildScoreTests(ApiTestBase):
+    SCORE = [
+        'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)',
+        'Str: 321 (275)  Level    : Avatar (142)          Exp    : 11,444,046,127,104',
+        'Wis: 444 (275)  Guild    : Bard (101)            Bank   : 149,683,108',
+        'Hps  :  8000 / 7940  Deaths   : 2636             You are: Extremely drunk',
+        'Sps  :  3834 / 3873  Kills    : 633949           You are: Able to drink tons',
+        'Resistances:   High  High  High',
+    ]
+    GS = [
+        '--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=',
+        '-= Byron the Blade of the Celestial Harmonies                            =-',
+        '-=                                                                       =-',
+        '-=  Guild Level  : 101  Luck: 6   GXP : 1,018,472,368   GXP/hr : 57,034  =-',
+        '-=  Alacrity       : 14/14(-)         Harmony        : 90/90(-)          =-',
+        '--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=--=',
+    ]
+
+    def test_score_lines_fill_the_profile(self):
+        self.auth()
+        body = {'name': 'byron', **{f'score_{n}': l for n, l in enumerate(self.SCORE, 1)},
+                **{f'gs_{n}': l for n, l in enumerate(self.GS, 1)}}
+        res = self.client.post('/api/characters/', body, format='json')
+        self.assertEqual(res.data['parts'], ['score', 'guild score'])
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['title'], 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)')
+        self.assertEqual((p['level'], p['level_title'], p['guild'], p['guild_level'], p['kills'], p['deaths']),
+                         (142, 'Avatar', 'Bard', '101', 633949, 2636))
+        details = p['score_details']
+        self.assertIn(['Exp', '11,444,046,127,104'], details)
+        self.assertEqual([v for k, v in details if k == 'You are'], ['Extremely drunk', 'Able to drink tons'])
+        self.assertEqual(p['guild_score']['title'], 'Byron the Blade of the Celestial Harmonies')
+        self.assertEqual(p['guild_score']['fields'][:3], [['Guild Level', '101'], ['Luck', '6'], ['GXP', '1,018,472,368']])
+        self.assertIn(['Harmony', '90/90(-)'], p['guild_score']['fields'])
+
+    def test_my_score_wins_over_the_lines(self):
+        # What 3kdb's score.tin read (has_score) is kept, the lines only fill gaps
+        self.auth()
+        body = {'name': 'byron', 'has_score': '1', 'level': '150', 'guild': 'Bard', 'guild_level': '102',
+                **{f'score_{n}': l for n, l in enumerate(self.SCORE, 1)}}
+        self.client.post('/api/characters/', body, format='json')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual((p['level'], p['guild_level'], p['kills']), (150, '102', 633949))
+
+
+class ScoreLiveTests(ApiTestBase):
+    """apiPostCharacter sends my[score] and score.tin's score_live fields (score_exp and so on)."""
+
+    def test_score_live_fields(self):
+        self.auth()
+        body = {'name': 'byron', 'has_score': '1', 'level': '142', 'level_title': 'Avatar', 'guild': 'Bard',
+                'guild_level': '101', 'kills': '633949', 'deaths': '2636', 'explore': '37073',
+                'score_title': 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)',
+                'score_exp': '11,444,046,127,104', 'score_bank': '149,683,108', 'score_hp': '8000', 'score_hp_max': '7940',
+                'score_you_are_hp': 'Extremely drunk', 'score_you_are_gp': 'Able to eat tons', 'score_defense': 'Superb'}
+        res = self.client.post('/api/characters/', body, format='json')
+        self.assertEqual(res.data['parts'], ['score'])
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['title'], 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)')
+        d = p['score_details']
+        self.assertEqual(d[:2], [['Level', 'Avatar (142)'], ['Guild', 'Bard (101)']])
+        self.assertIn(['Kills', '633,949'], d)
+        self.assertIn(['Exp', '11,444,046,127,104'], d)
+        self.assertIn(['Hps', '8000 / 7940'], d)
+        self.assertEqual([v for k, v in d if k == 'You are'], ['Extremely drunk', 'Able to eat tons'])
+
+
+class ItemLinkTests(ApiTestBase):
+    def setUp(self):
+        super().setUp()
+        self.rod = models.Item.objects.create(short='The Rod of Lordly Might', slot='Weapon', type='w')
+        self.helm = models.Item.objects.create(short='Helmet of Aeonos', slot='Helmet', type='a')
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', description='Red.')
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', description='Blue.')
+        c = models.Character.objects.create(name='byron')
+        for n, (slot, item) in enumerate([('Wielded', 'The Rod of Lordly Might'), ('Head', 'Helmet of Aeonos (transcendent)'),
+                                          ('On fingers', 'Ring of Hearts'), ('Feet', 'Balangool Boots')], 1):
+            models.CharacterEquipment.objects.create(character=c, position=n, slot=slot, item=item)
+        models.CharacterInventory.objects.create(character=c, position=1, name='the rod of  lordly might', kept=True, state='wielded')
+
+    def test_gear_links_to_items(self):
+        p = self.client.get('/api/characters/byron/').data['profile']
+        links = [(e['item'], e['item_id'], e['items']) for e in p['equipment']]
+        self.assertEqual(links, [
+            ('The Rod of Lordly Might', self.rod.id, 1),
+            ('Helmet of Aeonos (transcendent)', self.helm.id, 1),  # the (transcendent) is set aside
+            ('Ring of Hearts', None, 2),                           # two versions: a list
+            ('Balangool Boots', None, 0),                          # not stored yet
+        ])
+        self.assertEqual((p['inventory'][0]['item_id'], p['inventory'][0]['items']), (self.rod.id, 1))
+
+    def test_name_and_search_lists(self):
+        res = self.client.get('/api/item/?name=ring of hearts')
+        self.assertEqual(res.data['count'], 2)
+        res = self.client.get('/api/item/?search=rod lordly')
+        self.assertEqual([i['short'] for i in res.data['results']], ['The Rod of Lordly Might'])
+
+    def test_item_page(self):
+        self.rod.parent_area = self.area
+        self.rod.parent_room = self.room
+        self.rod.save()
+        d = self.client.get(f'/api/item/{self.rod.id}/').data
+        self.assertEqual((d['area'], d['room'], d['roomID'], d['monster']), ('Mystic Forest', 'A clearing', 1234, None))
+        ring = models.Item.objects.filter(short='Ring of Hearts').first()
+        self.assertEqual(len(self.client.get(f'/api/item/{ring.id}/').data['versions']), 1)
+
+
+class ItemExamineLoreTests(ApiTestBase):
+    """apiPostItem: examine's lines (exa_N) and, for bards, lore's (lore_N), from real output."""
+    EXA = ['*Rod of Lordly Might (wielded)',
+           'You hold within your prayerful hands the fabled artifact known as the Rod of Lordly Might.',
+           'The Rod of Lordly Might is fated to you.', 'You are fully attuned to this epic artifact.',
+           'You sense this item is not original but rather a clever duplicate.',
+           'This weapon is in heightened condition.', "This weapon's classifications: 100 (blunt)",
+           'This weapon has extended capabilities.', 'This weapon gains benefits from your mace weapon skill.',
+           'This weapon is exceptionally balanced.', 'You must be level 62 to wield this weapon.', 'It looks heavy.']
+    LORE = ['You carefully study *Rod of Lordly Might (wielded)...', '--- *Rod of Lordly Might (wielded) ---',
+            'Type:       mace', 'Value:      100,000 coins (very expensive!)', '--- Quality ---',
+            'Weapon Class breakdown (total: 100):', 'Blunt     : 100', '--- Enhancements ---',
+            'Enchantment:  Carries magical enchantment.', 'Hit Bonus:    +50 to attack rolls.',
+            '--- Legend ---', 'Thee seeketh enlightenment with the dauntless graces of this remnant of',
+            "the et'rnal divinity and the brav'ry of war."]
+    GLOVES = ['*Gauntlets of Blood (worn on hands)', 'The lore behind these gloves was that after you put them on, they',
+              'would only harden and become useful when wetted with the blood of an', 'The gloves are in pristine condition.',
+              'It has a magical glow about it.', '1 edged  1 blunt  1 fire  1 ice', 'It looks light.']
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_weapon_from_examine_and_lore(self):
+        self.auth()
+        res = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['short'], d['type'], d['slot'], d['blunt'], d['weapon_skill'], d['level_required']),
+                         ('Rod of Lordly Might', 'w', 'Weapon', 100, 'mace', 62))
+        self.assertTrue(d['exceptionally_balanced'])
+        self.assertEqual((d['condition'], d['weight'], d['kind'], d['value']),
+                         ('heightened', 'It looks heavy.', 'mace', '100,000 coins (very expensive!)'))
+        self.assertEqual(d['description'], 'You hold within your prayerful hands the fabled artifact known as the Rod of Lordly Might.')
+        self.assertEqual(d['specials'], 'This weapon has extended capabilities.')
+        self.assertIn(['Hit Bonus', '+50 to attack rolls.'], d['lore']['enhancements'])
+        self.assertTrue(d['lore']['legend'].startswith('Thee seeketh'))
+
+    def test_lore_added_to_a_stored_item(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((first.status_code, again.status_code, first.data['id']), (201, 200, again.data['id']))
+        self.assertEqual(models.Item.objects.get().kind, 'mace')
+
+    def test_armour(self):
+        self.auth()
+        res = self.client.post('/api/item/', self.lines('exa', self.GLOVES), format='json')
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['short'], d['type'], d['slot'], d['edged'], d['ice'], d['acid']),
+                         ('Gauntlets of Blood', 'a', 'Gloves', 1, 1, None))
+        self.assertEqual(d['specials'], 'It has a magical glow about it.')
+
+    def test_eq_name_finds_the_examined_item(self):
+        self.auth()
+        res = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        c = models.Character.objects.create(name='byron')
+        models.CharacterEquipment.objects.create(character=c, position=1, slot='Wielded', item='The Rod of Lordly Might')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'][0]['item_id'], res.data['id'])
+
+
+class LoreNoiseTests(ApiTestBase):
+    """Lines that arrive with the lore but aren't part of it (the prompt, a report) are left out."""
+
+    def test_report_after_the_enhancements_is_left_out(self):
+        from data import item_parse
+        lines = ['You carefully study *Helmet of Aeonos (transcendent) (worn on head)...',
+                 '--- *Helmet of Aeonos (transcendent) (worn on head) ---', 'Type:       helmet', 'Value:      worthless',
+                 '--- Quality ---', 'Armour Class breakdown (total: 100 / 100 slot max, 100%):', 'Edged     :  10',
+                 '--- Enhancements ---', 'Binding:      Binds to you.', 'Hit Bonus:    +50 to attack rolls.',
+                 'HP: 24756/7873 Energy: 350/350 G2L: 501024 T:10%', 'Damage Taken: 1,707,897,797', 'XP Gained:      588,633,391,104']
+        lore, fields = item_parse.parse_lore(lines)
+        self.assertEqual([k for k, v in lore['enhancements']], ['Binding', 'Hit Bonus'])
+        self.assertEqual((lore['type'], fields['edged']), ('helmet', 10))
+
+    def test_appraisal_line_is_not_a_special(self):
+        from data import item_parse
+        out = item_parse.parse_examine(['*Helmet of Aeonos (transcendent) (worn on head)', 'Forged from silver.',
+                                        'The helmet is in heightened condition.',
+                                        'You need your Appraisal skill raised to see more information.',
+                                        "It doesn't look too heavy."])
+        self.assertNotIn('specials', out)
+        self.assertEqual(out['short'], 'Helmet of Aeonos (transcendent)')
+
+
+class ExamineWrapTests(ApiTestBase):
+    def test_wrapped_name_and_personal_lines(self):
+        from data import item_parse
+        out = item_parse.parse_examine([
+            '*String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour',
+            '(Bright Green Aura)] (worn)', 'A string of love.', 'It has a magical glow about it.',
+            'Equip Sets: Simpsons String 2.0 [Max: 1]', 'It appears to be light armour for a player of your level.',
+            'Your Eternal instincts sense 1 cord connected to this item.', 'It looks light.'])
+        self.assertEqual(out['short'], 'String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour (Bright Green Aura)]')
+        self.assertEqual(out['description'], 'A string of love.')
+        self.assertEqual(out['specials'], 'It has a magical glow about it.\nEquip Sets: Simpsons String 2.0 [Max: 1]')
+
+    def test_description_keeps_its_layout(self):
+        from data import item_parse
+        art = ['*CMC-660 Heavy Combat Suit (worn)', 'A glowing ensignia emits orange light above the Firebat emblem:',
+               '                    O', '                    |', '                  __|__', '          O----|  O  |----O',
+               '                 \\___/', 'Firebats wear it proudly.', 'It looks very heavy.']
+        out = item_parse.parse_examine(art)
+        self.assertEqual(out['description'].split('\n'), [
+            'A glowing ensignia emits orange light above the Firebat emblem:', '                    O',
+            '                    |', '                  __|__', '          O----|  O  |----O', '                 \\___/',
+            'Firebats wear it proudly.'])
+
+    def test_repost_puts_the_layout_back(self):
+        self.auth()
+        flat = models.Item.objects.create(short='Suit', description='The emblem: O | __|__', weight='It looks heavy.')
+        res = self.client.post('/api/item/', {'exa_1': 'Suit', 'exa_2': 'The emblem:', 'exa_3': '     O', 'exa_4': '     |',
+                                              'exa_5': '   __|__', 'exa_6': 'It looks heavy.'}, format='json')
+        self.assertEqual((res.status_code, res.data['id']), (200, flat.id))
+        self.assertEqual(models.Item.objects.get(pk=flat.id).description, 'The emblem:\n     O\n     |\n   __|__')
+
+
+class CutOffNameTests(ApiTestBase):
+    def test_eq_cut_off_name_finds_the_item(self):
+        item = models.Item.objects.create(short='String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour (Bright Green Aura)]')
+        c = models.Character.objects.create(name='byron')
+        models.CharacterEquipment.objects.create(character=c, position=1, slot='Around neck',
+                                                 item='String of Love and Happiness 2.0 [Beaming Pendant: Balangool Arm')
+        models.CharacterEquipment.objects.create(character=c, position=2, slot='Head', item='Hat')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'][0]['item_id'], item.id)
+        self.assertEqual(p['equipment'][1]['items'], 0)  # short names don't match on a prefix
+
+
+class SpeedoTests(ApiTestBase):
+    def test_no_weight_line_and_word_resistances(self):
+        from data import item_parse
+        out = item_parse.parse_examine([
+            '*Purple Speedo {extra-tight} (worn)', "A set of the skimpiest, tightest speedo's you've ever seen. Please",
+            "don't wear them.", 'This item is legendary and you cannot possess more than one.',
+            'The wizard is in heightened condition.', 'It has a magical glow about it.',
+            'This armor provides special defense against melee attacks.', 'This armor has the following resistances:',
+            'poor edged, poor blunt, poor fire, poor ice', 'This looks the same as when you put it on.'])
+        self.assertEqual((out['short'], out['condition'], out['type']), ('Purple Speedo {extra-tight}', 'heightened', 'a'))
+        self.assertTrue(out['legendary'])
+        self.assertNotIn('smd', out)
+        self.assertEqual(out['specials'], 'It has a magical glow about it.\n'
+                                          'This armor provides special defense against melee attacks.\n'
+                                          'poor edged, poor blunt, poor fire, poor ice')
+
+
+class SiteLoginTests(APITestCase):
+    """Logging in on the website: a staff account, a session, and the CSRF check on changes."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user('byron', password='a-long-test-password', is_staff=True)
+        User.objects.create_user('tintin', password='another-long-password')
+        self.item = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', description='Tight.')
+        self.copy = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', description='Tighter.')
+        # Like a browser: the CSRF check is on
+        self.client = self.client_class(enforce_csrf_checks=True)
+
+    def csrf(self):
+        return self.client.get('/api/auth/me/').data['csrf']
+
+    def test_login_edit_delete_logout(self):
+        me = self.client.get('/api/auth/me/').data
+        self.assertEqual((me['authenticated'], me['is_staff']), (False, False))
+        res = self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'},
+                               format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual((res.status_code, res.data['username'], res.data['is_staff']), (200, 'byron', True))
+
+        token = self.csrf()
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'description': 'Fixed by hand.'}, format='json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(models.Item.objects.get(pk=self.item.id).description, 'Fixed by hand.')
+
+        # A change without the CSRF token is refused
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'description': 'Sneaky'}, format='json')
+        self.assertEqual(res.status_code, 403)
+
+        res = self.client.delete(f'/api/item/{self.copy.id}/', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(res.status_code, 204)
+
+        self.client.post('/api/auth/logout/', format='json', HTTP_X_CSRFTOKEN=token)
+        res = self.client.delete(f'/api/item/{self.item.id}/', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertIn(res.status_code, (401, 403))
+        self.assertTrue(models.Item.objects.filter(pk=self.item.id).exists())
+
+    def test_wrong_password_and_non_staff_get_the_same_answer(self):
+        token = self.csrf()
+        wrong = self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'nope'}, format='json', HTTP_X_CSRFTOKEN=token)
+        not_staff = self.client.post('/api/auth/login/', {'username': 'tintin', 'password': 'another-long-password'}, format='json', HTTP_X_CSRFTOKEN=token)
+        nobody = self.client.post('/api/auth/login/', {'username': 'ghost', 'password': 'x'}, format='json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual({wrong.status_code, not_staff.status_code, nobody.status_code}, {400})
+        self.assertEqual(wrong.data, not_staff.data)
+        self.assertFalse(self.client.get('/api/auth/me/').data['authenticated'])
+
+    def test_edit_that_makes_a_duplicate_is_a_400(self):
+        self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        res = self.client.patch(f'/api/item/{self.copy.id}/', {'description': 'Tight.'}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(res.status_code, 400)
+        self.assertIn(f'#{self.item.id}', res.data['detail'])
+
+
+class LoginCsrfTests(APITestCase):
+    def test_login_without_the_csrf_token_is_refused(self):
+        User.objects.create_user('byron', password='a-long-test-password', is_staff=True)
+        client = self.client_class(enforce_csrf_checks=True)
+        client.get('/api/auth/me/')
+        res = client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(client.get('/api/auth/me/').data['authenticated'])
+
+
+class SmdTests(ApiTestBase):
+    """SMD is a % from lore. A non-bard's post and a bard's find the same item, the bard's adds the %."""
+    EXA = ['*Ring of Hearts (worn on right hand)', 'A heart-shaped ring.', 'The ring is in pristine condition.',
+           'This armor provides special defense against melee attacks.', 'It looks very light.']
+    LORE = ['You carefully study *Ring of Hearts (worn on right hand)...', '--- *Ring of Hearts (worn on right hand) ---',
+            'Type:       ring', 'Value:      common', '--- Enhancements ---',
+            'SMD:          +2.1% chance to dodge melee attacks while equipped', 'On Wear:      May trigger special effects when worn.']
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_lore_fills_in_the_percent(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        self.assertIsNone(self.client.get(f"/api/item/{first.data['id']}/").data['smd'])
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((again.status_code, again.data['id']), (200, first.data['id']))
+        d = self.client.get(f"/api/item/{first.data['id']}/").data
+        self.assertEqual(d['smd'], '2.1')
+        self.assertIn('This armor provides special defense against melee attacks.', d['specials'])
+
+    def test_staff_can_type_it(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        item = models.Item.objects.create(short='A cloak')
+        res = self.client.patch(f'/api/item/{item.id}/', {'smd': 3.5}, format='json')
+        self.assertEqual((res.status_code, res.data['smd']), (200, '3.5'))
+
+
+class EditFoundAndLoreTests(ApiTestBase):
+    """The site's editor: where an item was found, by name, and its lore."""
+
+    def setUp(self):
+        super().setUp()
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        self.item = models.Item.objects.create(short='A rusty axe')
+        self.zombie = models.Monster.objects.create(short='A zombie', parent_area=self.area)
+
+    def test_found_by_name(self):
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'area_name': 'mystic forest', 'room_vnum': '1234',
+                                                               'monster_name': 'A Zombie'}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual((res.data['area'], res.data['roomID'], res.data['monster']), ('Mystic Forest', 1234, 'A zombie'))
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'room_vnum': '', 'monster_name': ''}, format='json')
+        self.assertEqual((res.data['roomID'], res.data['monster'], res.data['area']), (None, None, 'Mystic Forest'))
+
+    def test_unknown_names_are_refused(self):
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'area_name': 'Atlantis', 'room_vnum': '99'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('area_name', res.data)
+        self.assertIn('room_vnum', res.data)
+
+    def test_several_monsters_need_a_number(self):
+        other = models.Monster.objects.create(short='A zombie', description='On fire.', parent_area=self.area)
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'monster_name': 'A zombie'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn(f'#{other.id}', str(res.data['monster_name']))
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'monster_name': f'#{other.id}'}, format='json')
+        self.assertEqual((res.status_code, res.data['parent_monster']), (200, other.id))
+
+    def test_lore(self):
+        lore = {'type': 'mace', 'value': 'cheap', 'quality': ['It is fine.'], 'breakdown': [['Blunt', '100']],
+                'enhancements': [['Hit Bonus', '+50 to attack rolls.']], 'legend': 'Once upon a time.'}
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'lore': lore}, format='json')
+        self.assertEqual((res.status_code, res.data['lore']), (200, lore))
+
+
+class LoreFieldTests(ApiTestBase):
+    """Lore's quality notes and enhancements become fields of their own."""
+    LORE = ['You carefully study *Helmet of Aeonos (transcendent) (worn on head)...',
+            '--- *Helmet of Aeonos (transcendent) (worn on head) ---', 'Type:       helmet', 'Value:      1,800 coins (notable)',
+            '--- Quality ---', 'Armour Class breakdown (total: 100 / 150 slot max, 66%):', 'Edged     :  10',
+            'SMD       : +2.1% chance to dodge melee attacks while equipped', 'This armor offers trivial protection.',
+            'Compared to other armors of this type, this one is weak.', '--- Enhancements ---',
+            'Binding:      Binds to its wearer when equipped.', 'Composition:  metal, silver, celestial, glass',
+            'Durability:   notably durable (+45%)', 'Uniqueness:   This item cannot be duplicated.',
+            'Stat Adj:     +12 int, +12 wis, +12 wis', 'Skill Adj:    +1 block', 'Hit Bonus:    +50 to attack rolls.',
+            'Enchantment:  Carries magical enchantment.']
+    EXA = ['*Helmet of Aeonos (transcendent) (worn on head)', 'A shining helmet.', 'The helmet is in heightened condition.',
+           "It doesn't look too heavy."]
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_fields(self):
+        self.auth()
+        res = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['ac_total'], d['ac_slot_max'], d['smd'], d['hit_bonus']), (100, 150, '2.1', 50))
+        self.assertEqual((d['value_coins'], d['value_tier'], d['durability_tier'], d['durability_pct']), (1800, 'notable', 'notably durable', 45))
+        self.assertEqual((d['protection_tier'], d['compared_tier'], d['composition']), ('trivial', 'weak', 'metal, silver, celestial, glass'))
+        self.assertTrue(d['enchanted'] and d['cannot_duplicate'] and d['bind_on_equip'])
+        # A stat that's there twice counts twice
+        self.assertEqual((d['stats_int'], d['stats_wis'], d['stat_adj']), (12, 24, '+12 int, +12 wis, +12 wis'))
+
+    def test_non_bard_then_bard_is_one_item(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((first.data['id'], again.status_code), (again.data['id'], 200))
+        item = models.Item.objects.get()
+        self.assertEqual((item.stats_wis, item.hit_bonus, item.enchanted), (24, 50, True))
+
+
+class IndentMarkerTests(ApiTestBase):
+    def test_marker_becomes_spaces(self):
+        from data import item_parse
+        out = item_parse.parse_examine(['*Suit (worn)', 'The emblem:', '~I26~O', '~I18~O----|  O  |----O', 'It looks heavy.'])
+        self.assertEqual(out['description'], 'The emblem:\n' + ' ' * 26 + 'O\n' + ' ' * 18 + 'O----|  O  |----O')
+
+
+class BenchTests(ApiTestBase):
+    """The crafting bench: who holds what a recipe needs, at the quality asked for."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.management import call_command
+        call_command('load_recipes', stdout=__import__('io').StringIO())
+        self.recipe = models.Recipe.objects.get(kind='gem', name='Minor Might')
+        for name in ('aquamarine', 'aquamarine dust', 'fragment of light'):
+            models.Crafting_Component.objects.get_or_create(component_name=name, defaults={'min_level': 1, 'max_level': 10})
+
+    def put(self, char, comp, quality, qty):
+        models.Crafting_Satchel.objects.create(character=char, component=models.Crafting_Component.objects.get(component_name=comp),
+                                               component_quality=quality, quantity=qty)
+
+    def test_recipes_loaded(self):
+        self.assertEqual(models.Recipe.objects.filter(kind='gem').count(), 173)
+        self.assertEqual(models.Recipe.objects.filter(kind='blacksmith').count(), 285)
+        self.assertEqual([i.name for i in self.recipe.ingredients.all()], ['Aquamarine', 'Aquamarine Dust', 'Fragment of Light'])
+        res = self.client.get('/api/recipes/?kind=gem&search=might&level=3')
+        self.assertIn('Minor Might', [r['name'] for r in res.data['results']])
+
+    def test_who_can_make_it(self):
+        for comp in ('aquamarine', 'aquamarine dust', 'fragment of light'):
+            self.put('byron', comp, 'legendary', 1)
+        self.put('toren', 'aquamarine', 'legendary', 3)
+        self.put('toren', 'aquamarine dust', 'superior', 2)
+        res = self.client.get(f'/api/bench/{self.recipe.id}/?quality=legendary')
+        self.assertEqual(res.data['makers'], ['byron'])
+        self.assertEqual(res.data['short']['toren'], ['Aquamarine Dust', 'Fragment of Light'])
+        aqua = res.data['ingredients'][0]
+        self.assertEqual((aqua['by_character']['toren']['usable'], aqua['total_usable']), (3, 4))
+
+    def test_or_better(self):
+        self.put('toren', 'aquamarine dust', 'legendary', 1)
+        exact = self.client.get(f'/api/bench/{self.recipe.id}/?quality=superior').data
+        better = self.client.get(f'/api/bench/{self.recipe.id}/?quality=superior&or_better=1').data
+        self.assertEqual(exact['ingredients'][1]['by_character']['toren']['usable'], 0)
+        self.assertEqual(better['ingredients'][1]['by_character']['toren']['usable'], 1)
+        self.assertEqual(better['counts_as'], ['legendary', 'superior'])
+
+    def test_any_gem_is_named_not_counted(self):
+        spear = models.Recipe.objects.get(kind='blacksmith', name='2-Handed Iron Spear')
+        self.assertEqual([(i.quantity, i.component) for i in spear.ingredients.all()],
+                         [(5, 'iron bar'), (1, 'aquamarine dust'), (3, 'bronze shards'), (2, 'fragment of rejuvenation'), (1, 'minor gem')])
+        res = self.client.get(f'/api/bench/{spear.id}/').data
+        self.assertTrue(res['ingredients'][-1]['any_gem'])
+        self.assertNotIn('by_character', res['ingredients'][-1])
+
+    def test_bad_quality(self):
+        self.assertEqual(self.client.get(f'/api/bench/{self.recipe.id}/?quality=shiny').status_code, 400)

@@ -2,6 +2,7 @@ import hashlib
 import json
 
 from django.db import models
+from django.utils import timezone
 
 
 def _normalize(value):
@@ -24,19 +25,16 @@ def monster_fingerprint(mob):
     return make_fingerprint([mob.parent_area_id, mob.short, mob.description])
 
 
-# What makes two items "the same item": everything about the item itself. Two items with the same
-# name but different stats are different items. Where it was found (monster, room, area) is not
-# part of it, so seeing the same item again somewhere else updates it instead of copying it.
-# This list is fixed on purpose: when a field is added to Item, decide whether it belongs here,
-# and if it does, existing fingerprints need recomputing in that migration
+# What makes two items "the same item": its name, description, type, slot, weight, the level to
+# use it and its weapon skill. Everyone who examines it sees these the same way. Its numbers
+# (resistances, stat bonuses, SMD) aren't part of it: whether examine shows them depends on the
+# poster's Appraisal, and only a bard's lore shows the rest, so a post with numbers and one
+# without are still the same item. Numbers are details a later post fills in or updates.
+# Two copies that differ only in rolled numbers share a record, the last numbers posted win.
+# When a field is added to Item, decide whether it belongs here; if it does, stored items'
+# fingerprints need working out again in that migration
 ITEM_IDENTITY_FIELDS = (
-    'short', 'description', 'type', 'classification', 'slot', 'weight',
-    'unbreakable', 'cursed', 'standard_resist_range', 'block',
-    'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain',
-    'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary',
-    'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
-    'smd', 'specials',
-    'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+    'short', 'description', 'type', 'slot', 'weight', 'level_required', 'weapon_skill',
 )
 
 
@@ -64,132 +62,6 @@ COMPONENT_QUALITY_CHOICES = (
     ('poor', 'poor'),
 )
 
-COMPONENT_CHOICES = (
-    ('aquamarine', 'aquamarine'),
-    ('aquamarine dust', 'aquamarine dust'),
-    ('copper shards', 'copper shards'),
-    ('morganite', 'morganite'),
-    ('morganite dust', 'morganite dust'),
-    ('tigers eye', 'tigers eye'),
-    ('tigers eye dust', 'tigers eye dust'),
-    ('fragment of light', 'fragment of light'),
-    ('fragment of water', 'fragment of water'),
-    ('fragment of shadow', 'fragment of shadow'),
-    ('bronze shards', 'bronze shards'),
-    ('cats eye', 'cats eye'),
-    ('cats eye dust', 'cats eye dust'),
-    ('eye of flame', 'eye of flame'),
-    ('garnet', 'garnet'),
-    ('garnet dust', 'garnet dust'),
-    ('fragment of might', 'fragment of might'),
-    ('alexandrite', 'alexandrite'),
-    ('alexandrite dust', 'alexandrite dust'),
-    ('eye of frost', 'eye of frost'),
-    ('iron shards', 'iron shards'),
-    ('fragment of rejuvenation', 'fragment of rejuvenation'),
-    ('fragment of rage', 'fragment of rage'),
-    ('fragment of soul', 'fragment of soul'),
-    ('steel shards', 'steel shards'),
-    ('fragment of the unseen', 'fragment of the unseen'),
-    ('beryl', 'beryl'),
-    ('beryl dust', 'beryl dust'),
-    ('eye of earth', 'eye of earth'),
-    ('pyrite', 'pyrite'),
-    ('pyrite dust', 'pyrite dust'),
-    ('roans tears', 'roans tears'),
-    ('silver shards', 'silver shards'),
-    ('tourmaline', 'tourmaline'),
-    ('tourmaline dust', 'tourmaline dust'),
-    ('fragment of ascension', 'fragment of ascension'),
-    ('fragment of blasting', 'fragment of blasting'),
-    ('fragment of damnation', 'fragment of damnation'),
-    ('amethyst', 'amethyst'),
-    ('amethyst dust', 'amethyst dust'),
-    ('eye of air', 'eye of air'),
-    ('gold shards', 'gold shards'),
-    ('happy eds tears', 'happy eds tears'),
-    ('topaz', 'topaz'),
-    ('topaz dust', 'topaz dust'),
-    ('fragment of willy', 'fragment of willy'),
-    ('fragment of destruction', 'fragment of destruction'),
-    ('fragment of compassion', 'fragment of compassion'),
-    ('fragment of knowledge', 'fragment of knowledge'),
-    ('core of flame', 'core of flame'),
-    ('essence of light', 'essence of light'),
-    ('heliodor', 'heliodor'),
-    ('heliodor dust', 'heliodor dust'),
-    ('hematite', 'hematite'),
-    ('hematite dust', 'hematite dust'),
-    ('mithril shards', 'mithril shards'),
-    ('essence of water', 'essence of water'),
-    ('essence of shadow', 'essence of shadow'),
-    ('essence of might', 'essence of might'),
-    ('core of frost', 'core of frost'),
-    ('peridot', 'peridot'),
-    ('peridot dust', 'peridot dust'),
-    ('titanium shards', 'titanium shards'),
-    ('essence of rejuvenation', 'essence of rejuvenation'),
-    ('essence of rage', 'essence of rage'),
-    ('essence of soul', 'essence of soul'),
-    ('essence of the unseen', 'essence of the unseen'),
-    ('core of earth', 'core of earth'),
-    ('ebon shards', 'ebon shards'),
-    ('essence of ascension', 'essence of ascension'),
-    ('essence of blasting', 'essence of blasting'),
-    ('adamantim shards', 'adamantim shards'),
-    ('core of air', 'core of air'),
-    ('essence of damnation', 'essence of damnation'),
-    ('pearl', 'pearl'),
-    ('pearl dust', 'pearl dust'),
-    ('essence of willy', 'essence of willy'),
-    ('essence of destruction', 'essence of destruction'),
-    ('ghotis tears', 'ghotis tears'),
-    ('obsidian shards', 'obsidian shards'),
-    ('opal', 'opal'),
-    ('opal dust', 'opal dust'),
-    ('essence of compassion', 'essence of compassion'),
-    ('essence of knowledge', 'essence of knowledge'),
-    ('star of flame', 'star of flame'),
-    ('nethernium shards', 'nethernium shards'),
-    ('heart of light', 'heart of light'),
-    ('heart of water', 'heart of water'),
-    ('heart of shadow', 'heart of shadow'),
-    ('heart of might', 'heart of might'),
-    ('diamond', 'diamond'),
-    ('diamond dust', 'diamond dust'),
-    ('star of frost', 'star of frost'),
-    ('shansabyks tears', 'shansabyks tears'),
-    ('voidstone shards', 'voidstone shards'),
-    ('heart of rejuvenation', 'heart of rejuvenation'),
-    ('heart of rage', 'heart of rage'),
-    ('heart of soul', 'heart of soul'),
-    ('emerald', 'emerald'),
-    ('emerald dust', 'emerald dust'),
-    ('star of air', 'star of air'),
-    ('star of earth', 'star of earth'),
-    ('sapphire dust', 'sapphire dust'),
-    ('sapphire', 'sapphire'),
-    ('phasemetal shards', 'phasemetal shards'),
-    ('heart of the unseen', 'heart of the unseen'),
-    ('heart of ascension', 'heart of ascension'),
-    ('heart of blasting', 'heart of blasting'),
-    ('heart of damnation', 'heart of damnation'),
-    ('chaostone shards', 'chaostone shards'),
-    ('ruby', 'ruby'),
-    ('heart of willy', 'heart of willy'),
-    ('heart of destruction', 'heart of destruction'),
-    ('heart of compassion', 'heart of compassion'),
-    ('heart of knowledge', 'heart of knowledge'),
-    ('mithril ore', 'mithril ore'),
-    ('titanium ore', 'titanium ore'),
-    ('ebon ore', 'ebon ore'),
-    ('obsidian ore', 'obsidian ore'),
-    ('nethernium ore', 'nethernium ore'),
-    ('voidstone ore', 'voidstone ore'),
-    ('phasemetal ore', 'phasemetal ore'),
-    ('chaostone ore', 'chaostone ore')
-)
-
 ATTACK_TYPE_CHOICES = (
     ('Normal', 'Normal'),
     ('Special', 'Special')
@@ -200,6 +72,7 @@ WEIGHT_CHOICES = (
     ("It looks light.", "It looks light."),
     ("It doesn't look too heavy.", "It doesn't look too heavy."),
     ("It looks heavy.", "It looks heavy."),
+    ("It looks very heavy.", "It looks very heavy."),
     ("It would take considerable effort to lift this.", "It would take considerable effort to lift this."),
     ("You'll most likely herniate a disc lifting this.", "You'll most likely herniate a disc lifting this.")
 )
@@ -295,6 +168,31 @@ class Monster(models.Model):
     def __str__(self):
         return '%a (Sclr: %a)' % (self.short, self.scaler)
 
+class MonsterSighting(models.Model):
+    """A room a monster has been seen in.
+
+    One row per monster and room. Seeing it in that room again counts up
+    times_seen, so a monster's sightings show whether it lives in one room
+    (unique), turns up in a few (rare) or all over (common).
+    """
+    monster = models.ForeignKey(Monster, related_name='sightings', on_delete=models.CASCADE)
+    room = models.ForeignKey(Room, related_name='monster_sightings', on_delete=models.CASCADE)
+    times_seen = models.PositiveIntegerField(default=1)
+    # The most copies of it seen in the room at one time (five zombies is 5)
+    most_at_once = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['monster', 'room'], name='one_sighting_per_monster_and_room'),
+        ]
+        ordering = ['-times_seen', 'room__roomID']
+
+    def __str__(self):
+        return f'{self.monster.short} in room {self.room.roomID} ({self.times_seen}x)'
+
+
 class Monster_AttackType(models.Model):
     parent_monster = models.ForeignKey(Monster, related_name='monster_damage_types', on_delete=models.CASCADE, blank=True, null=True)
     damage_type = models.CharField(choices=DAMAGE_CHOICES, max_length=50, blank=True)
@@ -330,7 +228,9 @@ class Item(models.Model):
     stats_wis = models.IntegerField(null=True)
     stats_dex = models.IntegerField(null=True)
     stats_cha = models.IntegerField(null=True)
-    smd = models.BooleanField(default=False, blank=False)
+    # Special melee defense: the % chance to dodge melee attacks while it's worn (lore's SMD: line,
+    # +5.0% shows as 5.0). Empty when it isn't known
+    smd = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     specials = models.TextField(blank=True)
     edged = models.IntegerField(null=True)
     blunt = models.IntegerField(null=True)
@@ -342,6 +242,45 @@ class Item(models.Model):
     energy = models.IntegerField(null=True)
     poison = models.IntegerField(null=True)
     radiation = models.IntegerField(null=True)
+    # From examine: the weapon skill it uses (mace), the level to wield or wear it, and whether
+    # it's exceptionally balanced. condition is how worn this copy was (pristine, heightened)
+    weapon_skill = models.CharField(max_length=50, blank=True)
+    level_required = models.IntegerField(null=True, blank=True)
+    exceptionally_balanced = models.BooleanField(default=False)
+    condition = models.CharField(max_length=50, blank=True)
+    # From a bard's lore: its Type (mace, gloves), its Value, and the rest of what lore says:
+    # {"quality": [...], "breakdown": [[label, value]], "enhancements": [[label, value]], "legend": "..."}
+    kind = models.CharField(max_length=100, blank=True)
+    value = models.CharField(max_length=100, blank=True)
+    lore = models.JSONField(default=dict, blank=True)
+
+    # Lore's quality notes and enhancements, each a field of its own so items can be filtered by
+    # them. The tiers follow "info lore categories" (worst to best). data/item_parse.py fills them
+    hit_bonus = models.IntegerField(null=True, blank=True)
+    wc_total = models.IntegerField(null=True, blank=True)
+    ac_total = models.IntegerField(null=True, blank=True)
+    ac_slot_max = models.IntegerField(null=True, blank=True)
+    value_coins = models.BigIntegerField(null=True, blank=True)
+    value_tier = models.CharField(max_length=50, blank=True)
+    durability_pct = models.IntegerField(null=True, blank=True)
+    durability_tier = models.CharField(max_length=50, blank=True)
+    weapon_tier = models.CharField(max_length=50, blank=True)
+    protection_tier = models.CharField(max_length=50, blank=True)
+    compared_tier = models.CharField(max_length=50, blank=True)
+    smd_tier = models.CharField(max_length=50, blank=True)
+    enchanted = models.BooleanField(default=False)
+    special_attacks = models.BooleanField(default=False)
+    reactive = models.BooleanField(default=False)
+    sustained = models.BooleanField(default=False)
+    on_wear = models.BooleanField(default=False)
+    on_wield = models.BooleanField(default=False)
+    cannot_duplicate = models.BooleanField(default=False)
+    crafted = models.BooleanField(default=False)
+    composition = models.CharField(max_length=255, blank=True)
+    gemchant = models.CharField(max_length=255, blank=True)
+    mod = models.CharField(max_length=255, blank=True)
+    skill_adj = models.CharField(max_length=255, blank=True)
+    stat_adj = models.CharField(max_length=255, blank=True)
     # Set on save from item_fingerprint(). Seeing the same item again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 
@@ -356,7 +295,9 @@ class Item(models.Model):
         return self.short
 
 class Crafting_Component(models.Model):
-    component_name = models.CharField(choices=COMPONENT_CHOICES, max_length=100, blank=False)
+    # Lower case, without apostrophes, the way 3kdb sends names (tigers eye). Not a fixed list:
+    # 3kdb adds a new one with apiPostComponent, from its Minimum and Trivial Skill
+    component_name = models.CharField(max_length=100, blank=False, unique=True)
     min_level = models.IntegerField(null=False)
     max_level = models.IntegerField(null=False)
 
@@ -431,3 +372,150 @@ class Eternal_Powers(models.Model):
 
     def __str__(self):
         return self.character
+
+
+STATS = ('strength', 'dexterity', 'wisdom', 'intelligence', 'constitution', 'charisma', 'max_hp', 'max_sp')
+
+
+class Character(models.Model):
+    """A character's score, guild score, stats, equipment and inventory, from 3kdb's apiPostCharacter.
+
+    Each part has its own updated time, since a post can carry only some parts.
+    The text fields are kept as the game shows them (explore 1,234, age 12 days).
+    """
+    name = models.CharField(max_length=64, unique=True)
+
+    # From score
+    level = models.IntegerField(null=True, blank=True)
+    level_title = models.CharField(max_length=100, blank=True)
+    guild = models.CharField(max_length=100, blank=True)
+    guild_level = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=100, blank=True)
+    age = models.CharField(max_length=100, blank=True)
+    explore = models.CharField(max_length=50, blank=True)
+    kills = models.IntegerField(null=True, blank=True)
+    deaths = models.IntegerField(null=True, blank=True)
+    circle = models.CharField(max_length=50, blank=True)
+    # The rest of score as the game shows it: the title line, and every label and value
+    # in order ([["Exp", "11,444,046,127,104"], ["Bank", "149,683,108"], ...])
+    title = models.CharField(max_length=255, blank=True)
+    score_details = models.JSONField(default=list, blank=True)
+    score_updated = models.DateTimeField(null=True, blank=True)
+
+    # From guild score (gs): {"title": ..., "fields": [["Guild Level", "101"], ...]}.
+    # Each guild lays it out its own way, so it's kept as label and value pairs
+    guild_score = models.JSONField(default=dict, blank=True)
+    guild_score_updated = models.DateTimeField(null=True, blank=True)
+
+    # From stats: the value with everything on, and the real (base) value
+    strength = models.IntegerField(null=True, blank=True)
+    strength_real = models.IntegerField(null=True, blank=True)
+    dexterity = models.IntegerField(null=True, blank=True)
+    dexterity_real = models.IntegerField(null=True, blank=True)
+    wisdom = models.IntegerField(null=True, blank=True)
+    wisdom_real = models.IntegerField(null=True, blank=True)
+    intelligence = models.IntegerField(null=True, blank=True)
+    intelligence_real = models.IntegerField(null=True, blank=True)
+    constitution = models.IntegerField(null=True, blank=True)
+    constitution_real = models.IntegerField(null=True, blank=True)
+    charisma = models.IntegerField(null=True, blank=True)
+    charisma_real = models.IntegerField(null=True, blank=True)
+    max_hp = models.IntegerField(null=True, blank=True)
+    max_hp_real = models.IntegerField(null=True, blank=True)
+    max_sp = models.IntegerField(null=True, blank=True)
+    max_sp_real = models.IntegerField(null=True, blank=True)
+    stats_updated = models.DateTimeField(null=True, blank=True)
+
+    # From eq: the Resistances line (High High ...)
+    resistances = models.CharField(max_length=255, blank=True)
+    equipment_updated = models.DateTimeField(null=True, blank=True)
+
+    # From the end of the inventory: 81050 coins, and the load line (You are collapsing under your load)
+    coins = models.BigIntegerField(null=True, blank=True)
+    encumbrance = models.CharField(max_length=100, blank=True)
+    inventory_updated = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class CharacterEquipment(models.Model):
+    """One thing worn or wielded, from eq. Replaced as a set on each post."""
+    character = models.ForeignKey(Character, related_name='equipment', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField()
+    slot = models.CharField(max_length=50)
+    item = models.CharField(max_length=255)
+
+    class Meta:
+        ordering = ['position']
+
+    def __str__(self):
+        return f'{self.slot}: {self.item}'
+
+
+class CharacterInventory(models.Model):
+    """One line of the inventory (i). Replaced as a set on each post.
+
+    kept is the * the game puts in front of kept items. state is the part in
+    brackets at the end that says how it's used (worn, wielded, worn on hands).
+    """
+    character = models.ForeignKey(Character, related_name='inventory', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField(default=1)
+    name = models.CharField(max_length=255)
+    kept = models.BooleanField(default=False)
+    state = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ['position']
+        verbose_name_plural = 'character inventory'
+
+    def __str__(self):
+        return f'{self.quantity} {self.name}'
+
+
+def component_key(name):
+    """A component's name the way satchels store it: lower case, no apostrophes (tigers eye)."""
+    return ' '.join(str(name).replace("'", '').lower().split())
+
+
+class Recipe(models.Model):
+    """Something to craft and what goes into it, for the crafting bench.
+
+    kind is what it is (gem for now, armour and farm items to come). Gem recipes come
+    from 3kdb's modules/crafting/data.tin, loaded with manage.py load_recipes.
+    """
+    kind = models.CharField(max_length=30)
+    name = models.CharField(max_length=150)
+    min_level = models.IntegerField(null=True, blank=True)
+    max_level = models.IntegerField(null=True, blank=True)
+    effect = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['kind', 'min_level', 'name']
+        constraints = [models.UniqueConstraint(fields=['kind', 'name'], name='one_recipe_per_kind_and_name')]
+
+    def __str__(self):
+        return f'{self.name} ({self.kind})'
+
+
+class RecipeIngredient(models.Model):
+    """One thing a recipe needs. The component is by name (component_key), so a recipe can name
+    one that isn't in the components list yet, and still finds it in satchels once it's posted."""
+    recipe = models.ForeignKey(Recipe, related_name='ingredients', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField(default=0)
+    name = models.CharField(max_length=100)
+    component = models.CharField(max_length=100)
+    quantity = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ['position']
+
+    def save(self, *args, **kwargs):
+        self.component = component_key(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.quantity} {self.name}'
+

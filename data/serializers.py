@@ -10,7 +10,29 @@ class ItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Item
-        fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation')
+        fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+                  'weapon_skill', 'level_required', 'exceptionally_balanced', 'condition', 'kind', 'value', 'lore',
+                  'hit_bonus', 'wc_total', 'ac_total', 'ac_slot_max', 'value_coins', 'value_tier', 'durability_pct',
+                  'durability_tier', 'weapon_tier', 'protection_tier', 'compared_tier', 'smd_tier', 'enchanted',
+                  'special_attacks', 'reactive', 'sustained', 'on_wear', 'on_wield', 'cannot_duplicate', 'crafted',
+                  'composition', 'gemchant', 'mod', 'skill_adj', 'stat_adj')
+
+
+class ItemDetailSerializer(ItemSerializer):
+    """One item, with the names of where it was found and its other versions (same name, other stats)."""
+    monster = serializers.CharField(source='parent_monster.short', default=None, read_only=True)
+    room = serializers.CharField(source='parent_room.room_short', default=None, read_only=True)
+    roomID = serializers.IntegerField(source='parent_room.roomID', default=None, read_only=True)
+    area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
+    versions = serializers.SerializerMethodField()
+
+    class Meta(ItemSerializer.Meta):
+        fields = ItemSerializer.Meta.fields + ('monster', 'room', 'roomID', 'area', 'versions')
+
+    def get_versions(self, item):
+        others = Item.objects.filter(short__iexact=item.short).exclude(pk=item.pk).order_by('id')
+        return [{'id': o.id, 'short': o.short, 'slot': o.slot, 'classification': o.classification} for o in others]
+
 
 class AreaSerializer(serializers.ModelSerializer):
     class Meta:
@@ -22,11 +44,34 @@ class RoomSerializer(serializers.ModelSerializer):
         model = Room
         fields = ('id', 'roomID', 'parent_area', 'room_short', 'room_exits', 'room_long')
 
+class MonsterSightingSerializer(serializers.ModelSerializer):
+    """A room a monster was seen in, with enough about the room to show it."""
+    roomID = serializers.IntegerField(source='room.roomID', read_only=True)
+    room_short = serializers.CharField(source='room.room_short', read_only=True)
+    area = serializers.CharField(source='room.parent_area.name', default=None, read_only=True)
+
+    class Meta:
+        model = MonsterSighting
+        fields = ('room', 'roomID', 'room_short', 'area', 'times_seen', 'most_at_once', 'first_seen', 'last_seen')
+
+
 class MonsterSerializer(serializers.ModelSerializer):
+    # How widely it's been seen: the number of rooms, and the sightings across all of them
+    rooms_seen = serializers.IntegerField(read_only=True)
+    times_seen = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Monster
-        fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler')
+        fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler',
+                  'rooms_seen', 'times_seen')
+
+
+class MonsterDetailSerializer(MonsterSerializer):
+    """One monster, with every room it's been seen in (most-seen first)."""
+    sightings = MonsterSightingSerializer(many=True, read_only=True)
+
+    class Meta(MonsterSerializer.Meta):
+        fields = MonsterSerializer.Meta.fields + ('sightings',)
 
 class MonsterAttackSerializer(serializers.ModelSerializer):
     class Meta:
@@ -42,3 +87,25 @@ class SatchelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Crafting_Satchel
         fields = ('id', 'character', 'component', 'quantity', 'component_quality')
+
+
+class CharacterEquipmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CharacterEquipment
+        fields = ('slot', 'item')
+
+
+class CharacterInventorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CharacterInventory
+        fields = ('quantity', 'name', 'kept', 'state')
+
+
+class CharacterSerializer(serializers.ModelSerializer):
+    """A character's score and stats, with their equipment and inventory."""
+    equipment = CharacterEquipmentSerializer(many=True, read_only=True)
+    inventory = CharacterInventorySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Character
+        exclude = ('id',)
