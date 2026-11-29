@@ -53,7 +53,13 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
         short = data.get('monster_short')
         data['parent_monster'] = None
         if short not in (None, ''):
-            mob = models.Monster.objects.filter(short=short).first()
+            # Many monsters share a name, so prefer the one in this item's area, newest first
+            # (the one just posted with this item). Any area if there's none here
+            same_name = models.Monster.objects.filter(short=short).order_by('-id')
+            mob = None
+            if data.get('parent_area'):
+                mob = same_name.filter(parent_area=data['parent_area']).first()
+            mob = mob or same_name.first()
             if mob:
                 data['parent_monster'] = mob.pk
             else:

@@ -291,3 +291,14 @@ class DedupeTests(ApiTestBase):
         item.save()
         self.assertNotEqual(item.fingerprint, before)
         self.assertEqual(item.fingerprint, models.item_fingerprint(item))
+
+
+class MonsterItemLinkTests(ApiTestBase):
+    def test_item_links_to_the_monster_in_its_own_area(self):
+        other = models.Area.objects.create(name='Graveyard')
+        here = models.Monster.objects.create(short='A zombie', description='Shambles.', parent_area=self.area)
+        models.Monster.objects.create(short='A zombie', description='Rots.', parent_area=other)
+        self.auth()
+        res = self.client.post('/api/item/', {'short': 'A rusty axe', 'monster_short': 'A zombie', 'parent_area': 'Mystic Forest'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(models.Item.objects.get(pk=res.data['id']).parent_monster, here)
