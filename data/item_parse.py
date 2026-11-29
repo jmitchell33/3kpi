@@ -22,7 +22,10 @@ SLOT_WORDS = {
 # Lines about this copy of the item and its owner (or your skill), not the item itself
 PERSONAL = re.compile(r'(is fated to you\.$|^You are fully attuned|^You sense this item is not original|'
                       r'^This item is bound to you\.$|^This looks like it will wear out|^This armor has: The mark of|'
-                      r'^You need your Appraisal skill raised)')
+                      r'^You need your Appraisal skill raised|for a player of your level\.$|'
+                      r'^Your Eternal instincts sense)')
+# Lines that say something about the item, never part of its description. They go in specials
+SPECIAL = re.compile(r'^(It has |It appears to be |Equip Sets:|This weapon has |This armor has )')
 STATE = re.compile(r'\s*\(((?:worn|wielded|held|lit|unlit|equipped)[^()]*)\)$', re.I)
 CONDITION = re.compile(r'^(?:The|This) (.+?) (?:is|are) in (\w[\w-]*) condition\.$')
 RESIST_PART = re.compile(r'(-?\d+)\s+(edged|blunt|fire|ice|acid|electric(?:ity)?|mind|energy|poison|radiation)\b', re.I)
@@ -68,6 +71,11 @@ def parse_examine(lines):
     lines = [l.strip() for l in lines if l.strip()]
     if not lines:
         return {}
+    # A long name wraps onto the next line: join lines while a bracket is still open
+    name, rest = lines[0], lines[1:]
+    while rest and (name.count('(') > name.count(')') or name.count('[') > name.count(']')):
+        name += ' ' + rest.pop(0)
+    lines = [name] + rest
     out = {'short': item_name(lines[0])}
     desc, specials, in_desc = [], [], True
     weapon = armour = False
@@ -78,6 +86,10 @@ def parse_examine(lines):
             break
         if PERSONAL.search(line):
             in_desc = False
+            continue
+        if SPECIAL.match(line) and not RESIST_PART.search(line) and line != 'This armor has the following resistances:'                 and not line.startswith('This armor has a non-standard'):
+            in_desc = False
+            specials.append(line)
             continue
         known = True
         m = CONDITION.match(line)

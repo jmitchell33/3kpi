@@ -692,3 +692,16 @@ class LoreNoiseTests(ApiTestBase):
                                         "It doesn't look too heavy."])
         self.assertNotIn('specials', out)
         self.assertEqual(out['short'], 'Helmet of Aeonos (transcendent)')
+
+
+class ExamineWrapTests(ApiTestBase):
+    def test_wrapped_name_and_personal_lines(self):
+        from data import item_parse
+        out = item_parse.parse_examine([
+            '*String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour',
+            '(Bright Green Aura)] (worn)', 'A string of love.', 'It has a magical glow about it.',
+            'Equip Sets: Simpsons String 2.0 [Max: 1]', 'It appears to be light armour for a player of your level.',
+            'Your Eternal instincts sense 1 cord connected to this item.', 'It looks light.'])
+        self.assertEqual(out['short'], 'String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour (Bright Green Aura)]')
+        self.assertEqual(out['description'], 'A string of love.')
+        self.assertEqual(out['specials'], 'It has a magical glow about it.\nEquip Sets: Simpsons String 2.0 [Max: 1]')
