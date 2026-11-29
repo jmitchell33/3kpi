@@ -931,3 +931,10 @@ class LoreFieldTests(ApiTestBase):
         self.assertEqual((first.data['id'], again.status_code), (again.data['id'], 200))
         item = models.Item.objects.get()
         self.assertEqual((item.stats_wis, item.hit_bonus, item.enchanted), (24, 50, True))
+
+
+class IndentMarkerTests(ApiTestBase):
+    def test_marker_becomes_spaces(self):
+        from data import item_parse
+        out = item_parse.parse_examine(['*Suit (worn)', 'The emblem:', '~I26~O', '~I18~O----|  O  |----O', 'It looks heavy.'])
+        self.assertEqual(out['description'], 'The emblem:\n' + ' ' * 26 + 'O\n' + ' ' * 18 + 'O----|  O  |----O')

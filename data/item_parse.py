@@ -26,6 +26,14 @@ PERSONAL = re.compile(r'(is fated to you\.$|^You are fully attuned|^You sense th
                       r'^Your Eternal instincts sense)')
 # Lines that say something about the item, never part of its description. They go in specials
 SPECIAL = re.compile(r'^(It has |It appears to be |Equip Sets:|This weapon has |This armor has )')
+# 3kdb writes a line's indent as ~I18~ in front (18 spaces), since TinTin's lists trim leading spaces
+INDENT = re.compile(r'^~I(\d{1,3})~')
+
+
+def _indent(line):
+    return INDENT.sub(lambda m: ' ' * int(m.group(1)), line)
+
+
 STATE = re.compile(r'\s*\(((?:worn|wielded|held|lit|unlit|equipped)[^()]*)\)$', re.I)
 CONDITION = re.compile(r'^(?:The|This) (.+?) (?:is|are) in (\w[\w-]*) condition\.$')
 RESIST_PART = re.compile(r'(-?\d+)\s+(edged|blunt|fire|ice|acid|electric(?:ity)?|mind|energy|poison|radiation)\b', re.I)
@@ -69,7 +77,7 @@ def parse_examine(lines):
     go in specials. Lines about this copy (fated to you, a duplicate) are left out.
     """
     # Each line as it came, so the description keeps its layout (leading spaces, ASCII art)
-    raw_lines = [l.rstrip() for l in lines if l.strip()]
+    raw_lines = [_indent(l).rstrip() for l in lines if l.strip()]
     if not raw_lines:
         return {}
     # A long name wraps onto the next line: join lines while a bracket is still open
