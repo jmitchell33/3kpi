@@ -2,6 +2,7 @@ import hashlib
 import json
 
 from django.db import models
+from django.utils import timezone
 
 
 def _normalize(value):
@@ -294,6 +295,31 @@ class Monster(models.Model):
 
     def __str__(self):
         return '%a (Sclr: %a)' % (self.short, self.scaler)
+
+class MonsterSighting(models.Model):
+    """A room a monster has been seen in.
+
+    One row per monster and room. Seeing it in that room again counts up
+    times_seen, so a monster's sightings show whether it lives in one room
+    (unique), turns up in a few (rare) or all over (common).
+    """
+    monster = models.ForeignKey(Monster, related_name='sightings', on_delete=models.CASCADE)
+    room = models.ForeignKey(Room, related_name='monster_sightings', on_delete=models.CASCADE)
+    times_seen = models.PositiveIntegerField(default=1)
+    # The most copies of it seen in the room at one time (five zombies is 5)
+    most_at_once = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['monster', 'room'], name='one_sighting_per_monster_and_room'),
+        ]
+        ordering = ['-times_seen', 'room__roomID']
+
+    def __str__(self):
+        return f'{self.monster.short} in room {self.room.roomID} ({self.times_seen}x)'
+
 
 class Monster_AttackType(models.Model):
     parent_monster = models.ForeignKey(Monster, related_name='monster_damage_types', on_delete=models.CASCADE, blank=True, null=True)

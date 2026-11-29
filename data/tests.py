@@ -113,11 +113,18 @@ class MonsterTests(ApiTestBase):
         self.assertEqual(mob.parent_area, self.area)
         self.assertEqual(mob.parent_room, self.room)
 
-    def test_monster_unknown_room_warns(self):
+    def test_monster_in_an_unstored_room_adds_the_room(self):
         self.auth()
         res = self.client.post('/api/monster/', {'roomID': 5, 'parent_area': 'Mystic Forest', 'short': 'Bat'}, format='json')
         self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.data['warnings'], ['No room with roomID 5'])
+        self.assertEqual(res.data['warnings'], ["Room 5 wasn't stored yet, added it with just its number"])
+        room = models.Room.objects.get(roomID=5)
+        self.assertEqual(room.parent_area, self.area)
+        self.assertEqual(models.Monster.objects.get(short='Bat').parent_room, room)
+        # Posting the room later fills it in, still one record
+        self.client.post('/api/room/', {'roomID': 5, 'room_short': 'A cave'}, format='json')
+        self.assertEqual(models.Room.objects.filter(roomID=5).count(), 1)
+        self.assertEqual(models.Room.objects.get(roomID=5).room_short, 'A cave')
 
     def test_monster_without_short_is_a_400(self):
         self.auth()
@@ -267,8 +274,8 @@ class DedupeTests(ApiTestBase):
         self.post('monster', {**mob, 'roomID': 1234})
         self.post('monster', {**mob, 'roomID': 1235})
         self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
-        # A post where the room isn't known doesn't wipe the room
-        self.post('monster', {**mob, 'roomID': 9999})
+        # A post without a room doesn't wipe the room
+        self.post('monster', mob)
         self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
 
     def test_same_item_twice_is_one_record(self):
@@ -291,3 +298,65 @@ class DedupeTests(ApiTestBase):
         item.save()
         self.assertNotEqual(item.fingerprint, before)
         self.assertEqual(item.fingerprint, models.item_fingerprint(item))
+
+
+class MonsterItemLinkTests(ApiTestBase):
+    def test_item_links_to_the_monster_in_its_own_area(self):
+        other = models.Area.objects.create(name='Graveyard')
+        here = models.Monster.objects.create(short='A zombie', description='Shambles.', parent_area=self.area)
+        models.Monster.objects.create(short='A zombie', description='Rots.', parent_area=other)
+        self.auth()
+        res = self.client.post('/api/item/', {'short': 'A rusty axe', 'monster_short': 'A zombie', 'parent_area': 'Mystic Forest'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(models.Item.objects.get(pk=res.data['id']).parent_monster, here)
+
+
+class SightingTests(ApiTestBase):
+    """Each room a monster is posted from is a sighting, so its spread can be seen."""
+
+    def setUp(self):
+        super().setUp()
+        self.auth()
+        self.mob = {'parent_area': 'Mystic Forest', 'short': 'A zombie', 'description': 'It shambles.'}
+
+    def post_from(self, vnum, **extra):
+        return self.client.post('/api/monster/', {**self.mob, 'roomID': vnum, **extra}, format='json')
+
+    def test_rooms_and_counts(self):
+        self.post_from(1234, copies=3)
+        self.post_from(1234, copies=5)
+        self.post_from(1234, copies=2)
+        self.post_from(2000)
+        mob = models.Monster.objects.get(short='A zombie')
+        here = mob.sightings.get(room__roomID=1234)
+        self.assertEqual((here.times_seen, here.most_at_once), (3, 5))
+        self.assertEqual(mob.sightings.get(room__roomID=2000).times_seen, 1)
+
+        res = self.client.get(f'/api/monster/{mob.pk}/')
+        self.assertEqual((res.data['rooms_seen'], res.data['times_seen']), (2, 4))
+        first = res.data['sightings'][0]
+        self.assertEqual((first['roomID'], first['room_short'], first['area'], first['times_seen']),
+                         (1234, 'A clearing', 'Mystic Forest', 3))
+
+    def test_list_has_counts_but_not_the_rooms(self):
+        self.post_from(1234)
+        self.post_from(2000)
+        res = self.client.get('/api/monster/')
+        row = res.data['results'][0]
+        self.assertEqual((row['rooms_seen'], row['times_seen']), (2, 2))
+        self.assertNotIn('sightings', row)
+
+    def test_no_room_no_sighting(self):
+        self.client.post('/api/monster/', self.mob, format='json')
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+        res = self.client.get('/api/monster/')
+        self.assertEqual((res.data['results'][0]['rooms_seen'], res.data['results'][0]['times_seen']), (0, 0))
+
+    def test_bad_copies_counts_as_one(self):
+        self.post_from(1234, copies='lots')
+        self.assertEqual(models.MonsterSighting.objects.get().most_at_once, 1)
+
+    def test_different_monsters_same_room(self):
+        self.post_from(1234)
+        self.client.post('/api/monster/', {**self.mob, 'description': 'It is on fire.', 'roomID': 1234}, format='json')
+        self.assertEqual(models.MonsterSighting.objects.filter(room=self.room).count(), 2)
