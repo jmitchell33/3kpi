@@ -107,6 +107,8 @@ CORS_ALLOWED_ORIGINS = [
 CSRF_TRUSTED_ORIGINS = [
     'https://3kpi.icu',
     'https://www.3kpi.icu',
+    # The admin, which is only reachable through an SSH tunnel (see deploy/nginx-3kpi.conf)
+    'http://localhost:8081',
 ]
 
 SECURE_SSL_REDIRECT = True

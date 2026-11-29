@@ -9,6 +9,7 @@ The site runs on its own Ubuntu 24.04 server (Oracle Cloud, 129.153.237.224), wh
 | Secrets (never in git) | `/etc/3kpi/env` |
 | Django, run by gunicorn | systemd service `3kpi`, socket `/run/3kpi/gunicorn.sock` |
 | Web server and HTTPS | nginx (`deploy/nginx-3kpi.conf`), certificate from Let's Encrypt via certbot |
+| Admin | only on `127.0.0.1:8081` on the server, via SSH tunnel (see below) |
 | Database | PostgreSQL 16 on the same server, database and user `threekpi` |
 
 ## Deploy
@@ -22,6 +23,16 @@ ssh 3kpi /srv/3kpi/app/deploy/deploy.sh
 This pulls the code, installs Python packages, runs migrations, collects static files, builds the React app, installs the service and nginx config from `deploy/`, and restarts. If any step fails it stops, and the old code keeps running.
 
 To try a branch first: `ssh 3kpi /srv/3kpi/app/deploy/deploy.sh my-branch`. Run it again with no branch to go back to `main`.
+
+## Admin
+
+The Django admin is **not** on the public site (`https://www.3kpi.icu/admin` is a 404). nginx serves it only on `127.0.0.1:8081` on the server, which you reach through an SSH tunnel:
+
+```sh
+ssh -N -L 8081:127.0.0.1:8081 3kpi
+```
+
+Leave that running, and browse to <http://localhost:8081/admin/>. Press Ctrl+C to close the tunnel.
 
 ## Useful commands
 
