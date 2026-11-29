@@ -731,3 +731,57 @@ class SpeedoTests(ApiTestBase):
         self.assertEqual((out['short'], out['condition'], out['type']), ('Purple Speedo {extra-tight}', 'heightened', 'a'))
         self.assertTrue(out['legendary'] and out['smd'])
         self.assertEqual(out['specials'], 'It has a magical glow about it.\npoor edged, poor blunt, poor fire, poor ice')
+
+
+class SiteLoginTests(APITestCase):
+    """Logging in on the website: a staff account, a session, and the CSRF check on changes."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user('byron', password='a-long-test-password', is_staff=True)
+        User.objects.create_user('tintin', password='another-long-password')
+        self.item = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', block=1)
+        self.copy = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', block=2)
+        # Like a browser: the CSRF check is on
+        self.client = self.client_class(enforce_csrf_checks=True)
+
+    def csrf(self):
+        return self.client.get('/api/auth/me/').data['csrf']
+
+    def test_login_edit_delete_logout(self):
+        me = self.client.get('/api/auth/me/').data
+        self.assertEqual((me['authenticated'], me['is_staff']), (False, False))
+        res = self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'},
+                               format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual((res.status_code, res.data['username'], res.data['is_staff']), (200, 'byron', True))
+
+        token = self.csrf()
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'description': 'Fixed by hand.'}, format='json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(models.Item.objects.get(pk=self.item.id).description, 'Fixed by hand.')
+
+        # A change without the CSRF token is refused
+        res = self.client.patch(f'/api/item/{self.item.id}/', {'description': 'Sneaky'}, format='json')
+        self.assertEqual(res.status_code, 403)
+
+        res = self.client.delete(f'/api/item/{self.copy.id}/', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(res.status_code, 204)
+
+        self.client.post('/api/auth/logout/', format='json', HTTP_X_CSRFTOKEN=token)
+        res = self.client.delete(f'/api/item/{self.item.id}/', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertIn(res.status_code, (401, 403))
+        self.assertTrue(models.Item.objects.filter(pk=self.item.id).exists())
+
+    def test_wrong_password_and_non_staff_get_the_same_answer(self):
+        token = self.csrf()
+        wrong = self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'nope'}, format='json', HTTP_X_CSRFTOKEN=token)
+        not_staff = self.client.post('/api/auth/login/', {'username': 'tintin', 'password': 'another-long-password'}, format='json', HTTP_X_CSRFTOKEN=token)
+        nobody = self.client.post('/api/auth/login/', {'username': 'ghost', 'password': 'x'}, format='json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual({wrong.status_code, not_staff.status_code, nobody.status_code}, {400})
+        self.assertEqual(wrong.data, not_staff.data)
+        self.assertFalse(self.client.get('/api/auth/me/').data['authenticated'])
+
+    def test_edit_that_makes_a_duplicate_is_a_400(self):
+        self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        res = self.client.patch(f'/api/item/{self.copy.id}/', {'block': 1}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(res.status_code, 400)
+        self.assertIn(f'#{self.item.id}', res.data['detail'])

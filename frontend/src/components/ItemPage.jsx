@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchJson } from '../api'
-import { Link } from '../router'
+import { Link, navigate } from '../router'
+import { useAuth } from '../auth'
+import ItemEditor from './ItemEditor'
 
 const RESISTS = ['edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation']
 const STATS = [['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha']]
@@ -20,11 +22,29 @@ function present(v) {
 export default function ItemPage({ id }) {
   const [item, setItem] = useState(undefined)
   const [error, setError] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
+  const { me, send } = useAuth()
+
+  function load() {
+    fetchJson(`/api/item/${encodeURIComponent(id)}/`).then(setItem).catch(err => setError(err.message))
+  }
 
   useEffect(() => {
     setItem(undefined)
-    fetchJson(`/api/item/${encodeURIComponent(id)}/`).then(setItem).catch(err => setError(err.message))
+    setEditing(false)
+    load()
   }, [id])
+
+  async function remove() {
+    if (!window.confirm(`Delete item #${item.id}, ${item.short}? This can't be undone.`)) return
+    try {
+      await send('DELETE', `/api/item/${item.id}/`)
+      navigate('/items')
+    } catch (err) {
+      setDeleteError(err.message)
+    }
+  }
 
   const back = <button type="button" className="back-link link-button" onClick={() => window.history.back()}>← back</button>
   if (error) return <div className="page">{back}<div className="status-error">Error: {error}</div></div>
@@ -62,6 +82,15 @@ export default function ItemPage({ id }) {
   return (
     <div className="page">
       {back}
+      {me.is_staff && !editing && (
+        <div className="staff-bar">
+          <button type="button" className="button" onClick={() => setEditing(true)}>Edit</button>
+          <button type="button" className="button button-danger" onClick={remove}>Delete</button>
+          <span className="section-note">Item #{item.id}</span>
+          {deleteError && <span className="status-error form-error">{deleteError}</span>}
+        </div>
+      )}
+      {editing && <ItemEditor item={item} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
       <div>
         <h1 className="page-title item-title">{item.short}</h1>
         {kind.length > 0 && <p className="section-note">{kind.join(' · ')}{item.weight ? ` · ${item.weight}` : ''}</p>}

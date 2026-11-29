@@ -136,6 +136,21 @@ def _record_sighting(mob, room_id, copies):
         )
 
 
+class SameAsAnotherOnEdit:
+    """Editing an item or monster works out its fingerprint again. If that makes it the same as
+    another one, the save is refused with a 400 that says which, rather than a server error."""
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError:
+            instance = serializer.instance
+            other = type(instance).objects.filter(fingerprint=instance.compute_fingerprint()).exclude(pk=instance.pk).first()
+            detail = f'That makes it the same as #{other.pk} ({other}). Delete one of them instead.' if other else 'That clashes with another record.'
+            raise ValidationError({'detail': detail})
+
+
 def _result(instance, created, warnings=()):
     """The short reply 3kdb shows or logs after a post."""
     body = {'status': 'created' if created else 'updated', 'id': instance.pk}
@@ -161,7 +176,7 @@ class EternalPowerDetail(viewsets.ModelViewSet):
         return _result(saved, created=instance is None)
 
 
-class ItemDetail(viewsets.ModelViewSet):
+class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.ItemSerializer
 
     # ?search=word finds items with the words in their name, ?name= finds one name exactly
@@ -213,7 +228,7 @@ class ItemDetail(viewsets.ModelViewSet):
         return _result(item, created=created, warnings=warnings)
 
 
-class MonsterDetail(viewsets.ModelViewSet):
+class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.MonsterSerializer
 
     # Every monster comes with how many rooms it's been seen in and how many times in all.

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, match, usePath } from './router'
+import { LoginControl } from './auth'
 import HomeRoom from './components/HomeRoom'
 import CharacterPage from './components/CharacterPage'
 import EternalPowersTable from './components/EternalPowersTable'
@@ -50,6 +51,7 @@ export default function App() {
       <header className="site-header">
         <Link to="/" className="site-name">3KPI</Link>
         <span className="site-tagline">3 Kingdoms data, posted from 3kdb</span>
+        <LoginControl />
       </header>
       <main>
         <Page path={path} />

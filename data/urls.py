@@ -1,7 +1,7 @@
 from django.conf import settings
 from rest_framework import routers
 from django.urls import include, path, re_path
-from . import views
+from . import auth_views, views
 
 router = routers.DefaultRouter()
 router.register(r'eternal_powers', views.EternalPowerDetail, basename='eternal_powers_detail')
@@ -14,4 +14,8 @@ router.register(r'crafting_components', views.CraftingComponentDetail, basename=
 router.register(r'satchel', views.CraftingSatchelDetail, basename='satchel_detail')
 router.register(r'characters', views.CharacterDetail, basename='characters')
 
-urlpatterns = router.urls
+urlpatterns = [
+    path('auth/me/', auth_views.Me.as_view()),
+    path('auth/login/', auth_views.Login.as_view()),
+    path('auth/logout/', auth_views.Logout.as_view()),
+] + router.urls
