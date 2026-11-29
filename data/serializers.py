@@ -11,7 +11,11 @@ class ItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = Item
         fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
-                  'weapon_skill', 'level_required', 'exceptionally_balanced', 'condition', 'kind', 'value', 'lore')
+                  'weapon_skill', 'level_required', 'exceptionally_balanced', 'condition', 'kind', 'value', 'lore',
+                  'hit_bonus', 'wc_total', 'ac_total', 'ac_slot_max', 'value_coins', 'value_tier', 'durability_pct',
+                  'durability_tier', 'weapon_tier', 'protection_tier', 'compared_tier', 'smd_tier', 'enchanted',
+                  'special_attacks', 'reactive', 'sustained', 'on_wear', 'on_wield', 'cannot_duplicate', 'crafted',
+                  'composition', 'gemchant', 'mod', 'skill_adj', 'stat_adj')
 
 
 class ItemDetailSerializer(ItemSerializer):

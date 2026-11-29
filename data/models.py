@@ -25,23 +25,17 @@ def monster_fingerprint(mob):
     return make_fingerprint([mob.parent_area_id, mob.short, mob.description])
 
 
-# What makes two items "the same item": everything about the item itself. Two items with the same
-# name but different stats are different items. Where it was found (monster, room, area) is not
-# part of it, so seeing the same item again somewhere else updates it instead of copying it.
-# This list is fixed on purpose: when a field is added to Item, decide whether it belongs here,
-# and if it does, existing fingerprints need recomputing in that migration
+# What makes two items "the same item": its name, description, type, slot, weight, the level to
+# use it and its weapon skill. Everyone who examines it sees these the same way. Its numbers
+# (resistances, stat bonuses, SMD) aren't part of it: whether examine shows them depends on the
+# poster's Appraisal, and only a bard's lore shows the rest, so a post with numbers and one
+# without are still the same item. Numbers are details a later post fills in or updates.
+# Two copies that differ only in rolled numbers share a record, the last numbers posted win.
+# When a field is added to Item, decide whether it belongs here; if it does, stored items'
+# fingerprints need working out again in that migration
 ITEM_IDENTITY_FIELDS = (
-    'short', 'description', 'type', 'classification', 'slot', 'weight',
-    'unbreakable', 'cursed', 'standard_resist_range', 'block',
-    'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain',
-    'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary',
-    'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
-    'specials',
-    'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
-    'weapon_skill', 'level_required', 'exceptionally_balanced',
+    'short', 'description', 'type', 'slot', 'weight', 'level_required', 'weapon_skill',
 )
-# Not part of it: where it was found, its condition (each copy wears), and what only a bard's
-# lore shows (lore, kind, value, smd). A bard and a non-bard posting the same item still match
 
 
 def item_fingerprint(item):
@@ -259,6 +253,34 @@ class Item(models.Model):
     kind = models.CharField(max_length=100, blank=True)
     value = models.CharField(max_length=100, blank=True)
     lore = models.JSONField(default=dict, blank=True)
+
+    # Lore's quality notes and enhancements, each a field of its own so items can be filtered by
+    # them. The tiers follow "info lore categories" (worst to best). data/item_parse.py fills them
+    hit_bonus = models.IntegerField(null=True, blank=True)
+    wc_total = models.IntegerField(null=True, blank=True)
+    ac_total = models.IntegerField(null=True, blank=True)
+    ac_slot_max = models.IntegerField(null=True, blank=True)
+    value_coins = models.BigIntegerField(null=True, blank=True)
+    value_tier = models.CharField(max_length=50, blank=True)
+    durability_pct = models.IntegerField(null=True, blank=True)
+    durability_tier = models.CharField(max_length=50, blank=True)
+    weapon_tier = models.CharField(max_length=50, blank=True)
+    protection_tier = models.CharField(max_length=50, blank=True)
+    compared_tier = models.CharField(max_length=50, blank=True)
+    smd_tier = models.CharField(max_length=50, blank=True)
+    enchanted = models.BooleanField(default=False)
+    special_attacks = models.BooleanField(default=False)
+    reactive = models.BooleanField(default=False)
+    sustained = models.BooleanField(default=False)
+    on_wear = models.BooleanField(default=False)
+    on_wield = models.BooleanField(default=False)
+    cannot_duplicate = models.BooleanField(default=False)
+    crafted = models.BooleanField(default=False)
+    composition = models.CharField(max_length=255, blank=True)
+    gemchant = models.CharField(max_length=255, blank=True)
+    mod = models.CharField(max_length=255, blank=True)
+    skill_adj = models.CharField(max_length=255, blank=True)
+    stat_adj = models.CharField(max_length=255, blank=True)
     # Set on save from item_fingerprint(). Seeing the same item again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 

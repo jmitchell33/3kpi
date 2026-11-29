@@ -6,12 +6,17 @@ import ItemEditor from './ItemEditor'
 
 const RESISTS = ['edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation']
 const STATS = [['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha']]
-const REGEN = [['smd', 'SMD (melee dodge)'], ['block', 'Block %'], ['hp_regen', 'HP regen'], ['sp_regen', 'SP regen'], ['hp_drain', 'HP drain'], ['sp_drain', 'SP drain']]
+const REGEN = [['hit_bonus', 'Hit bonus'], ['wc_total', 'WC total'], ['ac_total', 'AC total'], ['smd', 'SMD (melee dodge)'], ['block', 'Block %'], ['hp_regen', 'HP regen'], ['sp_regen', 'SP regen'], ['hp_drain', 'HP drain'], ['sp_drain', 'SP drain']]
 const FLAGS = [
   ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'],
   ['bind_on_pickup', 'Binds on pickup'], ['bind_on_equip', 'Binds on equip'], ['ftouchable', 'F-touchable'],
-  ['transmutable', 'Transmutable'], ['duplicable', 'Duplicable'],
+  ['transmutable', 'Transmutable'], ['duplicable', 'Duplicable'], ['enchanted', 'Enchanted'], ['special_attacks', 'Special attacks'],
+  ['reactive', 'Reactive'], ['sustained', 'Sustained'], ['on_wear', 'On wear'], ['on_wield', 'On wield'],
+  ['cannot_duplicate', "Can't be duplicated"], ['crafted', 'Player-crafted'],
 ]
+const DETAILS = [['value_tier', 'Value'], ['durability_tier', 'Durability'], ['weapon_tier', 'Weapon rating'],
+  ['protection_tier', 'Armour protection'], ['compared_tier', 'Compared to its type'], ['smd_tier', 'SMD'],
+  ['composition', 'Composition'], ['gemchant', 'Gemchant'], ['mod', 'Mod'], ['skill_adj', 'Skill adjustments'], ['stat_adj', 'Stat adjustments']]
 const TYPES = { w: 'Weapon', a: 'Armour', i: 'Item', o: 'Object' }
 
 function present(v) {
@@ -71,6 +76,9 @@ export default function ItemPage({ id }) {
     item.condition && ['Condition', item.condition],
     item.value && ['Value', item.value],
   ].filter(Boolean)
+  const details = DETAILS.filter(([k]) => present(item[k])).map(([k, label]) => [label,
+    k === 'value_tier' && item.value_coins ? `${Number(item.value_coins).toLocaleString()} coins (${item[k]})`
+      : k === 'durability_tier' && item.durability_pct ? `${item[k]} (${item.durability_pct > 0 ? '+' : ''}${item.durability_pct}%)` : item[k]])
   const lore = item.lore || {}
   const hasLore = lore.type || lore.value || lore.quality?.length || lore.breakdown?.length || lore.enhancements?.length || lore.legend
   const found = [
@@ -120,7 +128,7 @@ export default function ItemPage({ id }) {
             </>
           )}
           {regen.length > 0 && (
-            <dl className="facts">{regen.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{k === 'smd' ? `+${Number(item[k])}%` : item[k]}</dd></div>)}</dl>
+            <dl className="facts">{regen.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{k === 'smd' ? `+${Number(item[k])}%` : k === 'ac_total' && item.ac_slot_max ? `${item[k]} / ${item.ac_slot_max}` : item[k]}</dd></div>)}</dl>
           )}
           {use.length > 0 && (
             <dl className="facts">{use.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -140,9 +148,15 @@ export default function ItemPage({ id }) {
               <dl className="facts">{found.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             </>
           )}
-          {hasLore && (
+          {details.length > 0 && (
             <>
               <h3 className="sub-title">Lore</h3>
+              <dl className="lore-list">{details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </>
+          )}
+          {hasLore && (
+            <details className="lore-raw">
+              <summary className="sub-title">What lore said</summary>
               {lore.quality?.length > 0 && lore.quality.map((q, i) => <p key={i} className="section-note">{q}</p>)}
               {lore.breakdown?.length > 0 && (
                 <dl className="facts">{lore.breakdown.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -151,7 +165,7 @@ export default function ItemPage({ id }) {
                 <dl className="lore-list">{lore.enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
               )}
               {lore.legend && <blockquote className="lore-legend">{lore.legend}</blockquote>}
-            </>
+            </details>
           )}
           {item.versions?.length > 0 && (
             <>

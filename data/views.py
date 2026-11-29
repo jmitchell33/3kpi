@@ -260,7 +260,7 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         if lore_lines:
             lore, fields = item_parse.parse_lore(lore_lines)
             for key, value in fields.items():
-                if key in ('kind', 'value') or data.get(key) in (None, ''):
+                if key in item_parse.LORE_FIELDS or data.get(key) in (None, ''):
                     data[key] = value
             data['lore'] = lore
         warnings = _resolve_parents(data, monster=True)
@@ -268,10 +268,12 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         item, created = _save_or_merge(serializer, models.Item)
         if not created:
-            # Already stored: lore, value, condition and SMD aren't part of what makes it this item,
-            # so a later post (a bard's, say) can add them
-            changed = [f for f in ('lore', 'kind', 'value', 'condition', 'smd')
-                       if serializer.validated_data.get(f) and getattr(item, f) != serializer.validated_data[f]]
+            # Already stored: everything this post says that isn't what makes it this item (its
+            # numbers, flags, lore, condition) fills in or updates the stored one. Parents are
+            # handled by _save_or_merge
+            identity = set(models.ITEM_IDENTITY_FIELDS) | set(PARENT_FIELDS)
+            changed = [f for f, v in serializer.validated_data.items()
+                       if f not in identity and v not in (None, '', False) and getattr(item, f) != v]
             for f in changed:
                 setattr(item, f, serializer.validated_data[f])
             if changed:

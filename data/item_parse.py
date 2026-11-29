@@ -210,4 +210,102 @@ def parse_lore(lines):
         kind = _resist_name(label)
         if kind in RESISTS and re.fullmatch(r'-?\d+', value):
             fields.setdefault(kind, int(value))
+    fields.update(lore_fields(lore))
     return lore, fields
+
+
+# ---- Lore's enhancements and quality notes as fields of their own, so items can be filtered by them.
+# The tiers follow "info lore categories", worst first.
+
+# Fields only a bard's lore gives. They aren't part of what makes an item that item, and a later
+# lore post fills them in on a stored item
+LORE_FIELDS = (
+    'lore', 'kind', 'value', 'smd',
+    'hit_bonus', 'wc_total', 'ac_total', 'ac_slot_max', 'value_coins', 'value_tier', 'durability_pct',
+    'durability_tier', 'weapon_tier', 'protection_tier', 'compared_tier', 'smd_tier',
+    'enchanted', 'special_attacks', 'reactive', 'sustained', 'on_wear', 'on_wield', 'cannot_duplicate',
+    'crafted', 'composition', 'gemchant', 'mod', 'skill_adj', 'stat_adj',
+    'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
+)
+
+PROTECTION = {
+    "This armor's protection is negligible.": 'negligible', 'This is hardly an armor.': 'hardly an armor',
+    'This armor offers trivial protection.': 'trivial', 'This armor offers minor protection.': 'minor',
+    'This armor offers modest protection.': 'modest', 'This armor offers respectable protection.': 'respectable',
+    'This armor offers strong protection.': 'strong', 'This armor is exceptional tier!': 'exceptional',
+    'This armor is of masterwork quality!': 'masterwork',
+}
+SMD_TIERS = (
+    ('very cumbersome', 'very cumbersome'), ('slightly cumbersome', 'slightly cumbersome'), ('cumbersome', 'cumbersome'),
+    ('a slight chance', 'slight'), ('a moderate chance', 'moderate'), ('a notable chance', 'notable'),
+    ('an excellent chance', 'excellent'), ('the maximum chance', 'maximum'), ('an off-the-charts chance', 'off-the-charts'),
+)
+STAT_WORDS = {'str': 'stats_str', 'con': 'stats_con', 'int': 'stats_int', 'wis': 'stats_wis', 'dex': 'stats_dex', 'cha': 'stats_cha'}
+
+
+def lore_fields(lore):
+    """Item fields from parsed lore: numbers, tiers, yes/no flags and texts."""
+    out = {}
+    for note in lore.get('quality', []):
+        if m := re.match(r'^Armour Class breakdown \(total: (-?\d+) / (\d+) slot max', note):
+            out['ac_total'], out['ac_slot_max'] = int(m.group(1)), int(m.group(2))
+        elif m := re.match(r'^Weapon Class breakdown \(total: (-?\d+)\)', note):
+            out['wc_total'] = int(m.group(1))
+        elif note in PROTECTION:
+            out['protection_tier'] = PROTECTION[note]
+        elif m := re.match(r'^Compared to other .+?, this one is (.+?)[.!]$', note):
+            out['compared_tier'] = m.group(1)
+        elif note == "It's hardly a weapon.":
+            out['weapon_tier'] = 'hardly a weapon'
+        elif m := re.match(r'^An? (\w+) weapon\b', note):
+            out['weapon_tier'] = m.group(1).lower()
+        elif 'chance to dodge melee attacks' in note or 'cumbersome when equipped' in note:
+            out['smd_tier'] = next((t for words, t in SMD_TIERS if words in note), '')
+
+    for label, text in lore.get('breakdown', []):
+        if label == 'SMD' and (m := re.match(r'^\+?(-?\d+(?:\.\d+)?)%', text)):
+            out['smd'] = m.group(1)
+
+    value = lore.get('value', '')
+    if m := re.match(r'^([\d,]+) coins\s*\((.+)\)$', value):
+        out['value_coins'], out['value_tier'] = int(m.group(1).replace(',', '')), m.group(2)
+    elif value:
+        out['value_tier'] = value
+
+    flags = {'Enchantment': 'enchanted', 'Attacks': 'special_attacks', 'Reactive': 'reactive',
+             'Sustained': 'sustained', 'On Wear': 'on_wear', 'On Wield': 'on_wield', 'Crafted': 'crafted'}
+    texts = {'Composition': 'composition', 'Gemchant': 'gemchant', 'Mod': 'mod', 'Skill Adj': 'skill_adj', 'Stat Adj': 'stat_adj'}
+    for label, text in lore.get('enhancements', []):
+        if label in flags:
+            out[flags[label]] = True
+        if label in texts:
+            out[texts[label]] = text[:255]
+        if label == 'SMD' and (m := re.match(r'^\+?(-?\d+(?:\.\d+)?)%', text)):
+            out['smd'] = m.group(1)
+        elif label == 'Hit Bonus' and (m := re.match(r'^([+-]?\d+)', text)):
+            out['hit_bonus'] = int(m.group(1))
+        elif label == 'Uniqueness' and 'cannot be duplicated' in text:
+            out['cannot_duplicate'] = True
+        elif label == 'Cursed':
+            out['cursed'] = True
+        elif label == 'Binding':
+            if 'equipped' in text:
+                out['bind_on_equip'] = True
+            if 'picked up' in text:
+                out['bind_on_pickup'] = True
+        elif label == 'Durability':
+            if text.startswith('Unbreakable'):
+                out['unbreakable'] = True
+                out['durability_tier'] = 'unbreakable'
+            else:
+                m = re.match(r'^(.+?)\s*(?:\(([+-]?\d+)%\))?$', text)
+                out['durability_tier'] = m.group(1)
+                if m.group(2):
+                    out['durability_pct'] = int(m.group(2))
+        elif label == 'Stat Adj':
+            totals = {}
+            for amount, stat in re.findall(r'([+-]\d+)\s+(str|con|int|wis|dex|cha)\b', text.lower()):
+                field = STAT_WORDS[stat]
+                totals[field] = totals.get(field, 0) + int(amount)
+            out.update(totals)
+    return out

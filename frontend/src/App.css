@@ -556,3 +556,6 @@ tr.click-row { cursor: pointer; }
 @media (max-width: 640px) {
   .login-form { right: auto; left: 0; }
 }
+.lore-raw { margin-top: 0.5rem; }
+.lore-raw summary { cursor: pointer; }
+.lore-raw[open] summary { margin-bottom: 0.5rem; }

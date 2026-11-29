@@ -9,9 +9,25 @@ const WEIGHTS = ['It looks very light.', 'It looks light.', "It doesn't look too
   'It would take considerable effort to lift this.', "You'll most likely herniate a disc lifting this."]
 const TYPES = [['w', 'Weapon'], ['a', 'Armour'], ['i', 'Item'], ['o', 'Object']]
 
-const TEXT = [['short', 'Name'], ['kind', 'Lore type'], ['value', 'Value'], ['weapon_skill', 'Weapon skill'], ['condition', 'Condition']]
+const TEXT = [['short', 'Name'], ['kind', 'Lore type'], ['value', 'Value (as lore shows it)'], ['weapon_skill', 'Weapon skill'], ['condition', 'Condition']]
+
+// Lore's tiers, worst to best, from "info lore categories". The boxes suggest these but take anything
+export const TIERS = {
+  value_tier: ['negative value', 'worthless', 'cheap', 'common', 'notable', 'expensive', 'very expensive!'],
+  durability_tier: ['extremely fragile', 'very fragile', 'fragile', 'slightly fragile', 'slightly durable', 'notably durable',
+    'very durable', 'exceptionally durable', 'unbreakable'],
+  weapon_tier: ['hardly a weapon', 'trivial', 'minor', 'modest', 'respectable', 'strong', 'exceptional', 'masterwork'],
+  protection_tier: ['negligible', 'hardly an armor', 'trivial', 'minor', 'modest', 'respectable', 'strong', 'exceptional', 'masterwork'],
+  compared_tier: ['negligible', 'weak', 'below average', 'average', 'above average', 'excellent', 'remarkable', 'outstanding'],
+  smd_tier: ['very cumbersome', 'cumbersome', 'slightly cumbersome', 'slight', 'moderate', 'notable', 'excellent', 'maximum', 'off-the-charts'],
+}
+const TIER_FIELDS = [['value_tier', 'Value tier'], ['durability_tier', 'Durability'], ['weapon_tier', 'Weapon rating'],
+  ['protection_tier', 'Armour protection'], ['compared_tier', 'Compared to its type'], ['smd_tier', 'SMD tier']]
+const LORE_TEXT = [['composition', 'Composition'], ['gemchant', 'Gemchant'], ['mod', 'Mod'], ['skill_adj', 'Skill adjustments'],
+  ['stat_adj', 'Stat adjustments']]
 const NUMBERS = [
-  ['level_required', 'Level'], ['block', 'Block %'], ['smd', 'SMD %'],
+  ['level_required', 'Level'], ['block', 'Block %'], ['smd', 'SMD %'], ['hit_bonus', 'Hit bonus'], ['wc_total', 'WC total'],
+  ['ac_total', 'AC total'], ['ac_slot_max', 'AC slot max'], ['value_coins', 'Value (coins)'], ['durability_pct', 'Durability %'],
   ['edged', 'Edged'], ['blunt', 'Blunt'], ['fire', 'Fire'], ['ice', 'Ice'], ['acid', 'Acid'],
   ['electricity', 'Electricity'], ['mind', 'Mind'], ['energy', 'Energy'], ['poison', 'Poison'], ['radiation', 'Radiation'],
   ['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha'],
@@ -21,6 +37,8 @@ const FLAGS = [
   ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'],
   ['bind_on_pickup', 'Binds on pickup'], ['bind_on_equip', 'Binds on equip'], ['exceptionally_balanced', 'Exceptionally balanced'],
   ['standard_resist_range', 'Standard resist range'], ['ftouchable', 'F-touchable'], ['transmutable', 'Transmutable'], ['duplicable', 'Duplicable'],
+  ['enchanted', 'Enchanted'], ['special_attacks', 'Special attacks'], ['reactive', 'Reactive'], ['sustained', 'Sustained'],
+  ['on_wear', 'On wear'], ['on_wield', 'On wield'], ['cannot_duplicate', "Can't be duplicated"], ['crafted', 'Player-crafted'],
 ]
 
 function asText(v) {
@@ -61,7 +79,7 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
   const { send } = useAuth()
   const [form, setForm] = useState(() => {
     const f = {}
-    for (const [k] of [...TEXT, ...NUMBERS]) f[k] = asText(item[k])
+    for (const [k] of [...TEXT, ...NUMBERS, ...TIER_FIELDS, ...LORE_TEXT]) f[k] = asText(item[k])
     for (const k of ['description', 'specials', 'slot', 'classification', 'weight', 'type']) f[k] = asText(item[k])
     for (const [k] of FLAGS) f[k] = !!item[k]
     return f
@@ -165,6 +183,23 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
         ))}
       </div>
 
+      <h3 className="sub-title">Lore details</h3>
+      <div className="field-grid">
+        {TIER_FIELDS.map(([k, label]) => (
+          <label key={k} className="field">
+            <span>{label}</span>
+            <input list={`tiers-${k}`} value={form[k]} onChange={e => set(k, e.target.value)} />
+            <datalist id={`tiers-${k}`}>{TIERS[k].map(t => <option key={t} value={t} />)}</datalist>
+          </label>
+        ))}
+        {LORE_TEXT.map(([k, label]) => (
+          <label key={k} className="field">
+            <span>{label}</span>
+            <input value={form[k]} onChange={e => set(k, e.target.value)} />
+          </label>
+        ))}
+      </div>
+
       <h3 className="sub-title">Found</h3>
       <p className="section-note">By name. Blank clears it. Several monsters can share a name: type #12 for monster 12.</p>
       <div className="field-grid">
@@ -182,8 +217,8 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
         </label>
       </div>
 
-      <h3 className="sub-title">Lore</h3>
-      <p className="section-note">Its type and value are with the fields above. Breakdown and enhancements: one "Label: value" per line.</p>
+      <h3 className="sub-title">Lore text</h3>
+      <p className="section-note">What lore said, as it said it. The fields above are read from it when it's posted. Breakdown and enhancements: one "Label: value" per line.</p>
       <div className="field-grid">
         <label className="field">
           <span>Quality notes (one per line)</span>

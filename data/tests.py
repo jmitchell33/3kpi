@@ -297,15 +297,22 @@ class DedupeTests(ApiTestBase):
         self.assertEqual(models.Item.objects.count(), 1)
         self.assertEqual(models.Item.objects.get().parent_room, self.room)
 
-    def test_same_name_different_stats_is_a_different_item(self):
+    def test_same_name_different_numbers_is_the_same_item(self):
+        # Numbers depend on who examines it (Appraisal, lore), so they update the item
         self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '20'})
         self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '25'})
+        self.assertEqual(models.Item.objects.filter(short='A sword').count(), 1)
+        self.assertEqual(models.Item.objects.get(short='A sword').edged, 25)
+
+    def test_same_name_different_description_is_a_different_item(self):
+        self.post('item', {'short': 'A sword', 'description': 'Rusty.'})
+        self.post('item', {'short': 'A sword', 'description': 'Gleaming.'})
         self.assertEqual(models.Item.objects.filter(short='A sword').count(), 2)
 
     def test_editing_in_the_admin_keeps_the_fingerprint_current(self):
-        item = models.Item.objects.create(short='A shield', slot='Shield', block=10)
+        item = models.Item.objects.create(short='A shield', slot='Shield', description='Round.')
         before = item.fingerprint
-        item.block = 12
+        item.description = 'Round and dented.'
         item.save()
         self.assertNotEqual(item.fingerprint, before)
         self.assertEqual(item.fingerprint, models.item_fingerprint(item))
@@ -574,8 +581,8 @@ class ItemLinkTests(ApiTestBase):
         super().setUp()
         self.rod = models.Item.objects.create(short='The Rod of Lordly Might', slot='Weapon', type='w')
         self.helm = models.Item.objects.create(short='Helmet of Aeonos', slot='Helmet', type='a')
-        models.Item.objects.create(short='Ring of Hearts', slot='Ring', block=1)
-        models.Item.objects.create(short='Ring of Hearts', slot='Ring', block=2)
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', description='Red.')
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', description='Blue.')
         c = models.Character.objects.create(name='byron')
         for n, (slot, item) in enumerate([('Wielded', 'The Rod of Lordly Might'), ('Head', 'Helmet of Aeonos (transcendent)'),
                                           ('On fingers', 'Ring of Hearts'), ('Feet', 'Balangool Boots')], 1):
@@ -742,8 +749,8 @@ class SiteLoginTests(APITestCase):
     def setUp(self):
         self.staff = User.objects.create_user('byron', password='a-long-test-password', is_staff=True)
         User.objects.create_user('tintin', password='another-long-password')
-        self.item = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', block=1)
-        self.copy = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', block=2)
+        self.item = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', description='Tight.')
+        self.copy = models.Item.objects.create(short='Purple Speedo {extra-tight}', slot='Other', description='Tighter.')
         # Like a browser: the CSRF check is on
         self.client = self.client_class(enforce_csrf_checks=True)
 
@@ -785,7 +792,7 @@ class SiteLoginTests(APITestCase):
 
     def test_edit_that_makes_a_duplicate_is_a_400(self):
         self.client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
-        res = self.client.patch(f'/api/item/{self.copy.id}/', {'block': 1}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
+        res = self.client.patch(f'/api/item/{self.copy.id}/', {'description': 'Tight.'}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
         self.assertEqual(res.status_code, 400)
         self.assertIn(f'#{self.item.id}', res.data['detail'])
 
@@ -868,3 +875,40 @@ class EditFoundAndLoreTests(ApiTestBase):
                 'enhancements': [['Hit Bonus', '+50 to attack rolls.']], 'legend': 'Once upon a time.'}
         res = self.client.patch(f'/api/item/{self.item.id}/', {'lore': lore}, format='json')
         self.assertEqual((res.status_code, res.data['lore']), (200, lore))
+
+
+class LoreFieldTests(ApiTestBase):
+    """Lore's quality notes and enhancements become fields of their own."""
+    LORE = ['You carefully study *Helmet of Aeonos (transcendent) (worn on head)...',
+            '--- *Helmet of Aeonos (transcendent) (worn on head) ---', 'Type:       helmet', 'Value:      1,800 coins (notable)',
+            '--- Quality ---', 'Armour Class breakdown (total: 100 / 150 slot max, 66%):', 'Edged     :  10',
+            'SMD       : +2.1% chance to dodge melee attacks while equipped', 'This armor offers trivial protection.',
+            'Compared to other armors of this type, this one is weak.', '--- Enhancements ---',
+            'Binding:      Binds to its wearer when equipped.', 'Composition:  metal, silver, celestial, glass',
+            'Durability:   notably durable (+45%)', 'Uniqueness:   This item cannot be duplicated.',
+            'Stat Adj:     +12 int, +12 wis, +12 wis', 'Skill Adj:    +1 block', 'Hit Bonus:    +50 to attack rolls.',
+            'Enchantment:  Carries magical enchantment.']
+    EXA = ['*Helmet of Aeonos (transcendent) (worn on head)', 'A shining helmet.', 'The helmet is in heightened condition.',
+           "It doesn't look too heavy."]
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_fields(self):
+        self.auth()
+        res = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['ac_total'], d['ac_slot_max'], d['smd'], d['hit_bonus']), (100, 150, '2.1', 50))
+        self.assertEqual((d['value_coins'], d['value_tier'], d['durability_tier'], d['durability_pct']), (1800, 'notable', 'notably durable', 45))
+        self.assertEqual((d['protection_tier'], d['compared_tier'], d['composition']), ('trivial', 'weak', 'metal, silver, celestial, glass'))
+        self.assertTrue(d['enchanted'] and d['cannot_duplicate'] and d['bind_on_equip'])
+        # A stat that's there twice counts twice
+        self.assertEqual((d['stats_int'], d['stats_wis'], d['stat_adj']), (12, 24, '+12 int, +12 wis, +12 wis'))
+
+    def test_non_bard_then_bard_is_one_item(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((first.data['id'], again.status_code), (again.data['id'], 200))
+        item = models.Item.objects.get()
+        self.assertEqual((item.stats_wis, item.hit_bonus, item.enchanted), (24, 50, True))
