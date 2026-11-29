@@ -10,7 +10,7 @@ hands the page the token to send back in X-CSRFToken instead.
 """
 from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.utils.decorators import method_decorator
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -38,6 +38,9 @@ class Me(APIView):
         return Response(_who(request))
 
 
+# DRF skips Django's CSRF check for anyone not logged in, so login and logout ask for it
+# themselves. Without it a page elsewhere could log a visitor in or out of 3kpi
+@method_decorator(csrf_protect, name='dispatch')
 class Login(APIView):
     permission_classes = [AllowAny]
 
@@ -53,6 +56,7 @@ class Login(APIView):
         return Response(_who(request))
 
 
+@method_decorator(csrf_protect, name='dispatch')
 class Logout(APIView):
     permission_classes = [AllowAny]
 

@@ -785,3 +785,13 @@ class SiteLoginTests(APITestCase):
         res = self.client.patch(f'/api/item/{self.copy.id}/', {'block': 1}, format='json', HTTP_X_CSRFTOKEN=self.csrf())
         self.assertEqual(res.status_code, 400)
         self.assertIn(f'#{self.item.id}', res.data['detail'])
+
+
+class LoginCsrfTests(APITestCase):
+    def test_login_without_the_csrf_token_is_refused(self):
+        User.objects.create_user('byron', password='a-long-test-password', is_staff=True)
+        client = self.client_class(enforce_csrf_checks=True)
+        client.get('/api/auth/me/')
+        res = client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(client.get('/api/auth/me/').data['authenticated'])
