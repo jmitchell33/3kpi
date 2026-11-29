@@ -5,11 +5,61 @@ import { Equipment, GuildScore, Inventory, ProfileHeader, ScoreAndStats } from '
 import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
 
-// One character, opened from the Hall: score, guild score and stats, what they wear and
-// carry (from apiPostCharacter), then their eternal powers and satchel.
+function Empty({ children }) {
+  return <p className="room-empty">{children}</p>
+}
+
+// The sections of a character's page, in the order the list shows them. count is the
+// small number beside a name in the list, empty is true when nothing is posted for it
+function sectionsFor(data) {
+  const p = data.profile
+  const noProfile = <Empty>Nothing posted yet. Run apiPostCharacter on this character.</Empty>
+  const eternal = data.eternal_powers
+  const ready = eternal
+    ? Object.keys(eternal).filter(k => !k.startsWith('cooldown_') && eternal[k] === true &&
+        !(eternal[`cooldown_${k}`] && new Date(eternal[`cooldown_${k}`]) > Date.now())).length
+    : 0
+  return [
+    { id: 'score', label: 'Score and stats', empty: !p?.score_updated && !p?.stats_updated,
+      render: () => (p ? <ScoreAndStats profile={p} /> : noProfile) },
+    { id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
+      render: () => (p ? <GuildScore profile={p} /> : noProfile) },
+    { id: 'equipment', label: 'Equipment', count: p?.equipment.length, empty: !p?.equipment.length,
+      render: () => (p ? <Equipment profile={p} /> : noProfile) },
+    { id: 'inventory', label: 'Inventory', count: p?.inventory.length, empty: !p?.inventory.length,
+      render: () => (p ? <Inventory profile={p} /> : noProfile) },
+    { id: 'eternal', label: 'Eternal powers', count: eternal ? `${ready} ready` : null, empty: !eternal,
+      render: () => (eternal
+        ? <EternalPowersGrid row={eternal} />
+        : <Empty>No eternal powers posted. Run apiPostEternal on this character.</Empty>) },
+    { id: 'satchel', label: 'Crafting satchel', count: data.satchel.length, empty: !data.satchel.length,
+      render: () => (data.satchel.length
+        ? <SatchelTable rows={data.satchel} />
+        : <Empty>No satchel posted. Run apiPostSatchel on this character.</Empty>) },
+  ]
+}
+
+// The open section is in the address (#satchel), so a link or a reload opens the same one
+function useHashSection() {
+  const [hash, setHash] = useState(window.location.hash.slice(1))
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash.slice(1))
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  function open(id) {
+    window.history.replaceState({}, '', `${window.location.pathname}#${id}`)
+    setHash(id)
+  }
+  return [hash, open]
+}
+
+// One character, opened from the Hall. A list of sections on the left (a row of tabs
+// on a phone), and the one picked shows on the right
 export default function CharacterPage({ name }) {
   const [data, setData] = useState(undefined)
   const [error, setError] = useState(null)
+  const [hash, open] = useHashSection()
 
   useEffect(() => {
     setData(undefined)
@@ -34,50 +84,39 @@ export default function CharacterPage({ name }) {
     )
   }
 
+  const sections = sectionsFor(data)
+  // With no section in the address, open the first one that has something in it
+  const current = sections.find(s => s.id === hash) || sections.find(s => !s.empty) || sections[0]
+
   return (
     <div className="page">
       {back}
-      <h1 className="page-title">{capitalize(data.name)}</h1>
-      <ProfileHeader profile={data.profile} />
+      <div>
+        <h1 className="page-title">{capitalize(data.name)}</h1>
+        <ProfileHeader profile={data.profile} />
+      </div>
 
-      {data.profile ? (
-        <>
-          <section className="section">
-            <h2 className="section-title">Score and stats</h2>
-            <ScoreAndStats profile={data.profile} />
-          </section>
-          <section className="section">
-            <h2 className="section-title">Guild</h2>
-            <GuildScore profile={data.profile} />
-          </section>
-          <section className="section">
-            <h2 className="section-title">Equipment</h2>
-            <Equipment profile={data.profile} />
-          </section>
-          <section className="section">
-            <Inventory profile={data.profile} />
-          </section>
-        </>
-      ) : (
-        <section className="section">
-          <h2 className="section-title">Equipment and stats</h2>
-          <p className="room-empty">Nothing posted yet. Run apiPostCharacter on this character.</p>
+      <div className="char-layout">
+        <nav className="char-nav" aria-label={`${capitalize(data.name)}'s sections`}>
+          {sections.map(s => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className={`char-nav-item ${s.id === current.id ? 'active' : ''} ${s.empty ? 'is-empty' : ''}`}
+              aria-current={s.id === current.id ? 'page' : undefined}
+              onClick={e => { e.preventDefault(); open(s.id) }}
+            >
+              <span>{s.label}</span>
+              {s.count !== null && s.count !== undefined && <span className="char-nav-count">{s.count}</span>}
+            </a>
+          ))}
+        </nav>
+
+        <section className="section char-panel" aria-labelledby="char-panel-title">
+          <h2 className="section-title" id="char-panel-title">{current.label}</h2>
+          {current.render()}
         </section>
-      )}
-
-      <section className="section">
-        <h2 className="section-title">Eternal powers</h2>
-        {data.eternal_powers
-          ? <EternalPowersGrid row={data.eternal_powers} />
-          : <p className="room-empty">No eternal powers posted. Run apiPostEternal on this character.</p>}
-      </section>
-
-      <section className="section">
-        <h2 className="section-title">Crafting satchel</h2>
-        {data.satchel.length
-          ? <SatchelTable rows={data.satchel} />
-          : <p className="room-empty">No satchel posted. Run apiPostSatchel on this character.</p>}
-      </section>
+      </div>
     </div>
   )
 }

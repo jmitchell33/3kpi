@@ -118,7 +118,7 @@ export function Inventory({ profile }) {
 
   return (
     <>
-      <h3 className="sub-title">Inventory <Updated at={profile.inventory_updated} /></h3>
+      <h3 className="sub-title">Carried <Updated at={profile.inventory_updated} /></h3>
       {rows.length ? (
         <>
           <div className="table-tools">
