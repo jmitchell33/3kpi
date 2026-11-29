@@ -1,6 +1,6 @@
 import json
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -62,6 +62,38 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
     return warnings
 
 
+PARENT_FIELDS = ('parent_area', 'parent_room', 'parent_monster')
+
+
+def _save_or_merge(serializer, model):
+    """Save a new monster or item, or update the one already stored.
+
+    "Already stored" means the same fingerprint (see data/models.py). Then only
+    where it was seen is updated, and only with parents that were found, so a
+    post with an unknown room doesn't wipe a room that was known.
+    Returns (row, created).
+    """
+    key = model(**serializer.validated_data).compute_fingerprint()
+    existing = model.objects.filter(fingerprint=key).first()
+    if existing is None:
+        try:
+            with transaction.atomic():
+                return serializer.save(), True
+        except IntegrityError:
+            # Another post saved the same one a moment ago
+            existing = model.objects.get(fingerprint=key)
+
+    changed = []
+    for field in PARENT_FIELDS:
+        value = serializer.validated_data.get(field)
+        if value is not None and getattr(existing, field + '_id', None) != value.pk:
+            setattr(existing, field, value)
+            changed.append(field)
+    if changed:
+        existing.save(update_fields=changed)
+    return existing, False
+
+
 def _result(instance, created, warnings=()):
     """The short reply 3kdb shows or logs after a post."""
     body = {'status': 'created' if created else 'updated', 'id': instance.pk}
@@ -91,24 +123,28 @@ class ItemDetail(viewsets.ModelViewSet):
     queryset = models.Item.objects.all()
     serializer_class = serializers.ItemSerializer
 
+    # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge
     def create(self, request, *args, **kwargs):
         data = _payload(request)
         warnings = _resolve_parents(data, monster=True)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        return _result(serializer.save(), created=True, warnings=warnings)
+        item, created = _save_or_merge(serializer, models.Item)
+        return _result(item, created=created, warnings=warnings)
 
 
 class MonsterDetail(viewsets.ModelViewSet):
     queryset = models.Monster.objects.all()
     serializer_class = serializers.MonsterSerializer
 
+    # The same monster posted again (same area, name and description) updates where it was seen
     def create(self, request, *args, **kwargs):
         data = _payload(request)
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        return _result(serializer.save(), created=True, warnings=warnings)
+        mob, created = _save_or_merge(serializer, models.Monster)
+        return _result(mob, created=created, warnings=warnings)
 
 
 class AreaDetail(viewsets.ModelViewSet):
@@ -120,13 +156,35 @@ class RoomDetail(viewsets.ModelViewSet):
     queryset = models.Room.objects.all()
     serializer_class = serializers.RoomSerializer
 
+    # One record per roomID: posting a room that's already stored updates it
     def create(self, request, *args, **kwargs):
         data = _payload(request)
         # roomID is the room's own field here, so only the area is looked up
         warnings = _resolve_parents(data, room_field=None)
-        serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
-        return _result(serializer.save(), created=True, warnings=warnings)
+        for attempt in (1, 2):
+            existing = self._stored(data.get('roomID'))
+            post = dict(data)
+            if existing is not None and post.get('parent_area') is None:
+                # Don't wipe an area that was known
+                post.pop('parent_area')
+            serializer = self.get_serializer(existing, data=post, partial=existing is not None)
+            serializer.is_valid(raise_exception=True)
+            try:
+                with transaction.atomic():
+                    room = serializer.save()
+                return _result(room, created=existing is None, warnings=warnings)
+            except IntegrityError:
+                # Another post saved this room a moment ago: go round again as an update
+                if attempt == 2:
+                    raise
+
+    @staticmethod
+    def _stored(vnum):
+        try:
+            return models.Room.objects.filter(roomID=int(vnum)).first()
+        except (TypeError, ValueError):
+            # No vnum, or not a number: the serializer reports a bad one
+            return None
 
 
 class MonsterAttackDetail(viewsets.ModelViewSet):

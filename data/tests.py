@@ -225,3 +225,69 @@ class MonsterAttackTests(ApiTestBase):
         mob = models.Monster.objects.create(short='Fire Elemental')
         res = self.client.post('/api/monster_attack/', {'parent_monster': mob.pk, 'damage_type': 'fire', 'attack_type': 'Special'}, format='json')
         self.assertEqual(res.status_code, 201)
+
+
+class DedupeTests(ApiTestBase):
+    """Posting the same room, monster or item again updates it instead of copying it."""
+
+    def post(self, endpoint, body):
+        self.auth()
+        return self.client.post(f'/api/{endpoint}/', body, format='json')
+
+    def test_room_posted_again_is_updated(self):
+        res = self.post('room', {'roomID': 1234, 'parent_area': 'Mystic Forest', 'room_short': 'A bigger clearing'})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['status'], 'updated')
+        self.assertEqual(models.Room.objects.filter(roomID=1234).count(), 1)
+        self.assertEqual(models.Room.objects.get(roomID=1234).room_short, 'A bigger clearing')
+
+    def test_room_update_keeps_a_known_area(self):
+        res = self.post('room', {'roomID': 1234, 'parent_area': 'Atlantis', 'room_short': 'A clearing'})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(models.Room.objects.get(roomID=1234).parent_area, self.area)
+
+    def test_same_monster_twice_is_one_record(self):
+        mob = {'roomID': 1234, 'parent_area': 'Mystic Forest', 'short': 'A zombie', 'description': 'It shambles.'}
+        first = self.post('monster', mob)
+        again = self.post('monster', {**mob, 'short': 'a  zombie'})  # case and spacing don't matter
+        self.assertEqual((first.status_code, again.status_code), (201, 200))
+        self.assertEqual(first.data['id'], again.data['id'])
+        self.assertEqual(models.Monster.objects.count(), 1)
+
+    def test_same_name_different_monster(self):
+        self.post('monster', {'parent_area': 'Mystic Forest', 'short': 'A zombie', 'description': 'It shambles.'})
+        self.post('monster', {'parent_area': 'Mystic Forest', 'short': 'A zombie', 'description': 'It is on fire.'})
+        models.Area.objects.create(name='Graveyard')
+        self.post('monster', {'parent_area': 'Graveyard', 'short': 'A zombie', 'description': 'It shambles.'})
+        self.assertEqual(models.Monster.objects.filter(short='A zombie').count(), 3)
+
+    def test_monster_seen_in_another_room_moves(self):
+        models.Room.objects.create(roomID=1235, parent_area=self.area, room_short='A path')
+        mob = {'parent_area': 'Mystic Forest', 'short': 'A wolf', 'description': 'Grey.'}
+        self.post('monster', {**mob, 'roomID': 1234})
+        self.post('monster', {**mob, 'roomID': 1235})
+        self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
+        # A post where the room isn't known doesn't wipe the room
+        self.post('monster', {**mob, 'roomID': 9999})
+        self.assertEqual(models.Monster.objects.get(short='A wolf').parent_room.roomID, 1235)
+
+    def test_same_item_twice_is_one_record(self):
+        sword = {'short': 'A sword', 'type': 'w', 'slot': 'Weapon', 'edged': '20', 'fire': '5'}
+        first = self.post('item', sword)
+        again = self.post('item', {**sword, 'roomID': 1234})
+        self.assertEqual((first.status_code, again.status_code), (201, 200))
+        self.assertEqual(models.Item.objects.count(), 1)
+        self.assertEqual(models.Item.objects.get().parent_room, self.room)
+
+    def test_same_name_different_stats_is_a_different_item(self):
+        self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '20'})
+        self.post('item', {'short': 'A sword', 'slot': 'Weapon', 'edged': '25'})
+        self.assertEqual(models.Item.objects.filter(short='A sword').count(), 2)
+
+    def test_editing_in_the_admin_keeps_the_fingerprint_current(self):
+        item = models.Item.objects.create(short='A shield', slot='Shield', block=10)
+        before = item.fingerprint
+        item.block = 12
+        item.save()
+        self.assertNotEqual(item.fingerprint, before)
+        self.assertEqual(item.fingerprint, models.item_fingerprint(item))
