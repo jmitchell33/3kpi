@@ -154,19 +154,6 @@ export default function ItemPage({ id }) {
               <dl className="lore-list">{details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             </>
           )}
-          {hasLore && (
-            <details className="lore-raw">
-              <summary className="sub-title">What lore said</summary>
-              {lore.quality?.length > 0 && lore.quality.map((q, i) => <p key={i} className="section-note">{q}</p>)}
-              {lore.breakdown?.length > 0 && (
-                <dl className="facts">{lore.breakdown.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-              )}
-              {lore.enhancements?.length > 0 && (
-                <dl className="lore-list">{lore.enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-              )}
-              {lore.legend && <blockquote className="lore-legend">{lore.legend}</blockquote>}
-            </details>
-          )}
           {item.versions?.length > 0 && (
             <>
               <h3 className="sub-title">Other versions</h3>
@@ -177,6 +164,20 @@ export default function ItemPage({ id }) {
             </>
           )}
         </section>
+
+        {hasLore && (
+          <section className="section">
+            <h2 className="section-title">Bard Lore</h2>
+            {lore.quality?.length > 0 && lore.quality.map((q, i) => <p key={i} className="section-note">{q}</p>)}
+            {lore.breakdown?.length > 0 && (
+              <dl className="facts">{lore.breakdown.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            )}
+            {lore.enhancements?.length > 0 && (
+              <dl className="lore-list">{lore.enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            )}
+            {lore.legend && <blockquote className="lore-legend">{lore.legend}</blockquote>}
+          </section>
+        )}
       </div>
     </div>
   )
