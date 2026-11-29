@@ -938,3 +938,47 @@ class IndentMarkerTests(ApiTestBase):
         from data import item_parse
         out = item_parse.parse_examine(['*Suit (worn)', 'The emblem:', '~I26~O', '~I18~O----|  O  |----O', 'It looks heavy.'])
         self.assertEqual(out['description'], 'The emblem:\n' + ' ' * 26 + 'O\n' + ' ' * 18 + 'O----|  O  |----O')
+
+
+class BenchTests(ApiTestBase):
+    """The crafting bench: who holds what a recipe needs, at the quality asked for."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.management import call_command
+        call_command('load_recipes', stdout=__import__('io').StringIO())
+        self.recipe = models.Recipe.objects.get(kind='gem', name='Minor Might')
+        for name in ('aquamarine', 'aquamarine dust', 'fragment of light'):
+            models.Crafting_Component.objects.get_or_create(component_name=name, defaults={'min_level': 1, 'max_level': 10})
+
+    def put(self, char, comp, quality, qty):
+        models.Crafting_Satchel.objects.create(character=char, component=models.Crafting_Component.objects.get(component_name=comp),
+                                               component_quality=quality, quantity=qty)
+
+    def test_recipes_loaded(self):
+        self.assertEqual(models.Recipe.objects.filter(kind='gem').count(), 173)
+        self.assertEqual([i.name for i in self.recipe.ingredients.all()], ['Aquamarine', 'Aquamarine Dust', 'Fragment of Light'])
+        res = self.client.get('/api/recipes/?kind=gem&search=might&level=3')
+        self.assertIn('Minor Might', [r['name'] for r in res.data['results']])
+
+    def test_who_can_make_it(self):
+        for comp in ('aquamarine', 'aquamarine dust', 'fragment of light'):
+            self.put('byron', comp, 'legendary', 1)
+        self.put('toren', 'aquamarine', 'legendary', 3)
+        self.put('toren', 'aquamarine dust', 'superior', 2)
+        res = self.client.get(f'/api/bench/{self.recipe.id}/?quality=legendary')
+        self.assertEqual(res.data['makers'], ['byron'])
+        self.assertEqual(res.data['short']['toren'], ['Aquamarine Dust', 'Fragment of Light'])
+        aqua = res.data['ingredients'][0]
+        self.assertEqual((aqua['by_character']['toren']['usable'], aqua['total_usable']), (3, 4))
+
+    def test_or_better(self):
+        self.put('toren', 'aquamarine dust', 'legendary', 1)
+        exact = self.client.get(f'/api/bench/{self.recipe.id}/?quality=superior').data
+        better = self.client.get(f'/api/bench/{self.recipe.id}/?quality=superior&or_better=1').data
+        self.assertEqual(exact['ingredients'][1]['by_character']['toren']['usable'], 0)
+        self.assertEqual(better['ingredients'][1]['by_character']['toren']['usable'], 1)
+        self.assertEqual(better['counts_as'], ['legendary', 'superior'])
+
+    def test_bad_quality(self):
+        self.assertEqual(self.client.get(f'/api/bench/{self.recipe.id}/?quality=shiny').status_code, 400)

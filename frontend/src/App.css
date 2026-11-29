@@ -564,3 +564,25 @@ tr.click-row { cursor: pointer; }
 .lore-raw { margin-top: 0.5rem; }
 .lore-raw summary { cursor: pointer; }
 .lore-raw[open] summary { margin-bottom: 0.5rem; }
+
+/* ---------- Crafting bench ---------- */
+
+.bench { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 1rem; align-items: start; }
+.bench-pick .search { min-width: 0; flex: 1; }
+.recipe-list { list-style: none; max-height: 65vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.15rem; }
+.recipe { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.35rem 0.5rem; color: var(--text); cursor: pointer; display: flex; flex-direction: column; font: inherit; }
+.recipe:hover { background: var(--surface-alt); }
+.recipe-picked { border-color: var(--accent); background: var(--surface-alt); }
+.recipe-name { font-weight: 600; }
+.recipe-meta { color: var(--text-muted); font-size: 0.8rem; }
+.bench-verdict { margin: 0.25rem 0 0.75rem; }
+.bench-grid th.bench-maker { color: var(--unlocked); }
+.bench-grid td.bench-have { color: var(--unlocked); font-weight: 700; }
+.bench-grid td.bench-some { color: var(--cooldown, #f59e0b); }
+.bench-grid td.bench-short { color: #f87171; }
+.bench-other { color: var(--text-muted); font-size: 0.75rem; font-weight: 400; }
+
+@media (max-width: 800px) {
+  .bench { grid-template-columns: 1fr; }
+  .recipe-list { max-height: 40vh; }
+}

@@ -6,6 +6,7 @@ import CharacterPage from './components/CharacterPage'
 import EternalPowersTable from './components/EternalPowersTable'
 import ItemPage from './components/ItemPage'
 import ItemsPage from './components/ItemsPage'
+import BenchPage from './components/BenchPage'
 
 function Page({ path }) {
   const pathname = path.split('?')[0]
@@ -14,6 +15,7 @@ function Page({ path }) {
   const item = match('/item/:id', path)
   if (item) return <ItemPage id={item.id} />
   if (pathname === '/items') return <ItemsPage />
+  if (pathname === '/bench') return <BenchPage />
 
   const character = match('/character/:name', path)
   if (character) return <CharacterPage name={character.name} />

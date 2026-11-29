@@ -26,6 +26,7 @@ export default function HomeRoom() {
         <span className="room-exits-label">Obvious exits:</span>{' '}
         <Link to="/eternal" className="room-exit">eternal</Link>
         <Link to="/items" className="room-exit">items</Link>
+        <Link to="/bench" className="room-exit">bench</Link>
       </p>
 
       <div className="room-contents">

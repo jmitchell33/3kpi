@@ -473,3 +473,49 @@ class CharacterInventory(models.Model):
     def __str__(self):
         return f'{self.quantity} {self.name}'
 
+
+def component_key(name):
+    """A component's name the way satchels store it: lower case, no apostrophes (tigers eye)."""
+    return ' '.join(str(name).replace("'", '').lower().split())
+
+
+class Recipe(models.Model):
+    """Something to craft and what goes into it, for the crafting bench.
+
+    kind is what it is (gem for now, armour and farm items to come). Gem recipes come
+    from 3kdb's modules/crafting/data.tin, loaded with manage.py load_recipes.
+    """
+    kind = models.CharField(max_length=30)
+    name = models.CharField(max_length=150)
+    min_level = models.IntegerField(null=True, blank=True)
+    max_level = models.IntegerField(null=True, blank=True)
+    effect = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['kind', 'min_level', 'name']
+        constraints = [models.UniqueConstraint(fields=['kind', 'name'], name='one_recipe_per_kind_and_name')]
+
+    def __str__(self):
+        return f'{self.name} ({self.kind})'
+
+
+class RecipeIngredient(models.Model):
+    """One thing a recipe needs. The component is by name (component_key), so a recipe can name
+    one that isn't in the components list yet, and still finds it in satchels once it's posted."""
+    recipe = models.ForeignKey(Recipe, related_name='ingredients', on_delete=models.CASCADE)
+    position = models.PositiveIntegerField(default=0)
+    name = models.CharField(max_length=100)
+    component = models.CharField(max_length=100)
+    quantity = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ['position']
+
+    def save(self, *args, **kwargs):
+        self.component = component_key(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.quantity} {self.name}'
+
