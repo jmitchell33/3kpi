@@ -713,6 +713,25 @@ class ExamineWrapTests(ApiTestBase):
         self.assertEqual(out['description'], 'A string of love.')
         self.assertEqual(out['specials'], 'It has a magical glow about it.\nEquip Sets: Simpsons String 2.0 [Max: 1]')
 
+    def test_description_keeps_its_layout(self):
+        from data import item_parse
+        art = ['*CMC-660 Heavy Combat Suit (worn)', 'A glowing ensignia emits orange light above the Firebat emblem:',
+               '                    O', '                    |', '                  __|__', '          O----|  O  |----O',
+               '                 \\___/', 'Firebats wear it proudly.', 'It looks very heavy.']
+        out = item_parse.parse_examine(art)
+        self.assertEqual(out['description'].split('\n'), [
+            'A glowing ensignia emits orange light above the Firebat emblem:', '                    O',
+            '                    |', '                  __|__', '          O----|  O  |----O', '                 \\___/',
+            'Firebats wear it proudly.'])
+
+    def test_repost_puts_the_layout_back(self):
+        self.auth()
+        flat = models.Item.objects.create(short='Suit', description='The emblem: O | __|__', weight='It looks heavy.')
+        res = self.client.post('/api/item/', {'exa_1': 'Suit', 'exa_2': 'The emblem:', 'exa_3': '     O', 'exa_4': '     |',
+                                              'exa_5': '   __|__', 'exa_6': 'It looks heavy.'}, format='json')
+        self.assertEqual((res.status_code, res.data['id']), (200, flat.id))
+        self.assertEqual(models.Item.objects.get(pk=flat.id).description, 'The emblem:\n     O\n     |\n   __|__')
+
 
 class CutOffNameTests(ApiTestBase):
     def test_eq_cut_off_name_finds_the_item(self):

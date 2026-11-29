@@ -274,6 +274,13 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             identity = set(models.ITEM_IDENTITY_FIELDS) | set(PARENT_FIELDS)
             changed = [f for f, v in serializer.validated_data.items()
                        if f not in identity and v not in (None, '', False) and getattr(item, f) != v]
+            # The description is part of what makes it this item, but only its words: spacing is
+            # ignored when items are compared. A post with the same words laid out differently
+            # (descriptions from before layouts were kept) puts the game's layout back
+            new_desc = serializer.validated_data.get('description')
+            if new_desc and new_desc != item.description and ' '.join(new_desc.split()) == ' '.join(item.description.split()):
+                item.description = new_desc
+                changed.append('description')
             for f in changed:
                 setattr(item, f, serializer.validated_data[f])
             if changed:

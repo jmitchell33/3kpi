@@ -511,7 +511,12 @@ table.inventory .col-num { text-align: right; width: 3rem; font-variant-numeric:
 .resist-cell strong { font-variant-numeric: tabular-nums; }
 .flag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
 .item-specials { color: var(--room-title); margin-bottom: 0.75rem; }
-.item-desc { line-height: 1.6; margin-bottom: 1rem; }
+/* The description as the game shows it: its own line breaks and indents (some are ASCII art),
+   in a monospace font so the art lines up. Long lines still wrap on a narrow screen */
+.item-desc {
+  font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+  font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 1rem;
+}
 .plain-list { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
 tr.click-row { cursor: pointer; }
 .lore-list { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0 0.75rem; }

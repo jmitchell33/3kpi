@@ -68,19 +68,20 @@ def parse_examine(lines):
     resistances and so on). Lines about the item that aren't read into a field
     go in specials. Lines about this copy (fated to you, a duplicate) are left out.
     """
-    lines = [l.strip() for l in lines if l.strip()]
-    if not lines:
+    # Each line as it came, so the description keeps its layout (leading spaces, ASCII art)
+    raw_lines = [l.rstrip() for l in lines if l.strip()]
+    if not raw_lines:
         return {}
     # A long name wraps onto the next line: join lines while a bracket is still open
-    name, rest = lines[0], lines[1:]
+    name, rest = raw_lines[0].strip(), raw_lines[1:]
     while rest and (name.count('(') > name.count(')') or name.count('[') > name.count(']')):
-        name += ' ' + rest.pop(0)
-    lines = [name] + rest
-    out = {'short': item_name(lines[0])}
+        name += ' ' + rest.pop(0).strip()
+    out = {'short': item_name(name)}
     desc, specials, in_desc = [], [], True
     weapon = armour = False
 
-    for line in lines[1:]:
+    for raw in rest:
+        line = raw.strip()
         if line in WEIGHTS:
             out['weight'] = line
             break
@@ -143,11 +144,12 @@ def parse_examine(lines):
         if known:
             in_desc = False
         elif in_desc:
-            desc.append(line)
+            desc.append(raw)
         else:
             specials.append(line)
 
-    out['description'] = ' '.join(desc)
+    # One line per line of the game's text. Trailing spaces go, leading ones (indents) stay
+    out['description'] = '\n'.join(desc)
     if specials:
         out['specials'] = '\n'.join(specials)
     if weapon:
