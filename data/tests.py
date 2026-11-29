@@ -607,3 +607,64 @@ class ItemLinkTests(ApiTestBase):
         self.assertEqual((d['area'], d['room'], d['roomID'], d['monster']), ('Mystic Forest', 'A clearing', 1234, None))
         ring = models.Item.objects.filter(short='Ring of Hearts').first()
         self.assertEqual(len(self.client.get(f'/api/item/{ring.id}/').data['versions']), 1)
+
+
+class ItemExamineLoreTests(ApiTestBase):
+    """apiPostItem: examine's lines (exa_N) and, for bards, lore's (lore_N), from real output."""
+    EXA = ['*Rod of Lordly Might (wielded)',
+           'You hold within your prayerful hands the fabled artifact known as the Rod of Lordly Might.',
+           'The Rod of Lordly Might is fated to you.', 'You are fully attuned to this epic artifact.',
+           'You sense this item is not original but rather a clever duplicate.',
+           'This weapon is in heightened condition.', "This weapon's classifications: 100 (blunt)",
+           'This weapon has extended capabilities.', 'This weapon gains benefits from your mace weapon skill.',
+           'This weapon is exceptionally balanced.', 'You must be level 62 to wield this weapon.', 'It looks heavy.']
+    LORE = ['You carefully study *Rod of Lordly Might (wielded)...', '--- *Rod of Lordly Might (wielded) ---',
+            'Type:       mace', 'Value:      100,000 coins (very expensive!)', '--- Quality ---',
+            'Weapon Class breakdown (total: 100):', 'Blunt     : 100', '--- Enhancements ---',
+            'Enchantment:  Carries magical enchantment.', 'Hit Bonus:    +50 to attack rolls.',
+            '--- Legend ---', 'Thee seeketh enlightenment with the dauntless graces of this remnant of',
+            "the et'rnal divinity and the brav'ry of war."]
+    GLOVES = ['*Gauntlets of Blood (worn on hands)', 'The lore behind these gloves was that after you put them on, they',
+              'would only harden and become useful when wetted with the blood of an', 'The gloves are in pristine condition.',
+              'It has a magical glow about it.', '1 edged  1 blunt  1 fire  1 ice', 'It looks light.']
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_weapon_from_examine_and_lore(self):
+        self.auth()
+        res = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['short'], d['type'], d['slot'], d['blunt'], d['weapon_skill'], d['level_required']),
+                         ('Rod of Lordly Might', 'w', 'Weapon', 100, 'mace', 62))
+        self.assertTrue(d['exceptionally_balanced'])
+        self.assertEqual((d['condition'], d['weight'], d['kind'], d['value']),
+                         ('heightened', 'It looks heavy.', 'mace', '100,000 coins (very expensive!)'))
+        self.assertEqual(d['description'], 'You hold within your prayerful hands the fabled artifact known as the Rod of Lordly Might.')
+        self.assertEqual(d['specials'], 'This weapon has extended capabilities.')
+        self.assertIn(['Hit Bonus', '+50 to attack rolls.'], d['lore']['enhancements'])
+        self.assertTrue(d['lore']['legend'].startswith('Thee seeketh'))
+
+    def test_lore_added_to_a_stored_item(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((first.status_code, again.status_code, first.data['id']), (201, 200, again.data['id']))
+        self.assertEqual(models.Item.objects.get().kind, 'mace')
+
+    def test_armour(self):
+        self.auth()
+        res = self.client.post('/api/item/', self.lines('exa', self.GLOVES), format='json')
+        d = self.client.get(f"/api/item/{res.data['id']}/").data
+        self.assertEqual((d['short'], d['type'], d['slot'], d['edged'], d['ice'], d['acid']),
+                         ('Gauntlets of Blood', 'a', 'Gloves', 1, 1, None))
+        self.assertEqual(d['specials'], 'It has a magical glow about it.')
+
+    def test_eq_name_finds_the_examined_item(self):
+        self.auth()
+        res = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        c = models.Character.objects.create(name='byron')
+        models.CharacterEquipment.objects.create(character=c, position=1, slot='Wielded', item='The Rod of Lordly Might')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'][0]['item_id'], res.data['id'])

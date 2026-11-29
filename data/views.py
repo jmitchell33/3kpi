@@ -9,7 +9,7 @@ from rest_framework import status, viewsets
 from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
-from . import character_parse, item_match, models, serializers
+from . import character_parse, item_match, item_parse, models, serializers
 
 
 def _payload(request):
@@ -182,13 +182,34 @@ class ItemDetail(viewsets.ModelViewSet):
             return serializers.ItemDetailSerializer
         return serializers.ItemSerializer
 
-    # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge
+    # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge.
+    # apiPostItem sends examine's lines (exa_1 ...) and a bard's lore lines (lore_1 ...), read by
+    # data/item_parse.py. What examine and lore say wins over loose fields sent with them
     def create(self, request, *args, **kwargs):
         data = _payload(request)
+        exa = character_parse.numbered(data, 'exa')
+        lore_lines = character_parse.numbered(data, 'lore')
+        if exa:
+            data.update(item_parse.parse_examine(exa))
+        if lore_lines:
+            lore, fields = item_parse.parse_lore(lore_lines)
+            for key, value in fields.items():
+                if key in ('kind', 'value') or data.get(key) in (None, ''):
+                    data[key] = value
+            data['lore'] = lore
         warnings = _resolve_parents(data, monster=True)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         item, created = _save_or_merge(serializer, models.Item)
+        if not created:
+            # Already stored: lore, value and condition aren't part of what makes it this item,
+            # so a later post (a bard's, say) can add them
+            changed = [f for f in ('lore', 'kind', 'value', 'condition')
+                       if serializer.validated_data.get(f) and getattr(item, f) != serializer.validated_data[f]]
+            for f in changed:
+                setattr(item, f, serializer.validated_data[f])
+            if changed:
+                item.save(update_fields=changed)
         return _result(item, created=created, warnings=warnings)
 
 

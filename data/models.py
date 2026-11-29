@@ -38,7 +38,10 @@ ITEM_IDENTITY_FIELDS = (
     'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
     'smd', 'specials',
     'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+    'weapon_skill', 'level_required', 'exceptionally_balanced',
 )
+# Not part of it: where it was found, its condition (each copy wears), and what only a bard's
+# lore shows (lore, kind, value). A bard and a non-bard posting the same item still match
 
 
 def item_fingerprint(item):
@@ -242,6 +245,17 @@ class Item(models.Model):
     energy = models.IntegerField(null=True)
     poison = models.IntegerField(null=True)
     radiation = models.IntegerField(null=True)
+    # From examine: the weapon skill it uses (mace), the level to wield or wear it, and whether
+    # it's exceptionally balanced. condition is how worn this copy was (pristine, heightened)
+    weapon_skill = models.CharField(max_length=50, blank=True)
+    level_required = models.IntegerField(null=True, blank=True)
+    exceptionally_balanced = models.BooleanField(default=False)
+    condition = models.CharField(max_length=50, blank=True)
+    # From a bard's lore: its Type (mace, gloves), its Value, and the rest of what lore says:
+    # {"quality": [...], "breakdown": [[label, value]], "enhancements": [[label, value]], "legend": "..."}
+    kind = models.CharField(max_length=100, blank=True)
+    value = models.CharField(max_length=100, blank=True)
+    lore = models.JSONField(default=dict, blank=True)
     # Set on save from item_fingerprint(). Seeing the same item again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 

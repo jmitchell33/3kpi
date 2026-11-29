@@ -10,7 +10,9 @@ class ItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Item
-        fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation')
+        fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+                  'weapon_skill', 'level_required', 'exceptionally_balanced', 'condition', 'kind', 'value', 'lore')
+
 
 class ItemDetailSerializer(ItemSerializer):
     """One item, with the names of where it was found and its other versions (same name, other stats)."""

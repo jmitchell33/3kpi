@@ -37,12 +37,22 @@ export default function ItemPage({ id }) {
     )
   }
 
-  const kind = [item.classification && item.classification !== 'Normal' && item.classification, item.slot, TYPES[item.type]]
-    .filter(Boolean).filter((v, i, a) => a.indexOf(v) === i)
+  const kind = [item.classification && item.classification !== 'Normal' && item.classification, item.slot, item.kind, TYPES[item.type]]
+    .filter(Boolean).filter((v, i, a) => a.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i)
   const resists = RESISTS.filter(r => present(item[r]))
   const stats = STATS.filter(([k]) => present(item[k]))
   const regen = REGEN.filter(([k]) => present(item[k]))
   const flags = FLAGS.filter(([k]) => item[k])
+  const weapon = item.type === 'w'
+  const use = [
+    item.weapon_skill && ['Weapon skill', item.weapon_skill],
+    item.level_required && ['Level', item.level_required],
+    item.exceptionally_balanced && ['Balance', 'Exceptionally balanced'],
+    item.condition && ['Condition', item.condition],
+    item.value && ['Value', item.value],
+  ].filter(Boolean)
+  const lore = item.lore || {}
+  const hasLore = lore.type || lore.value || lore.quality?.length || lore.breakdown?.length || lore.enhancements?.length || lore.legend
   const found = [
     item.monster && ['Carried by', item.monster],
     item.room && ['Room', `${item.room}${item.roomID ? ` (#${item.roomID})` : ''}`],
@@ -62,7 +72,7 @@ export default function ItemPage({ id }) {
           <h2 className="section-title">Numbers</h2>
           {resists.length > 0 && (
             <>
-              <h3 className="sub-title">Resistances</h3>
+              <h3 className="sub-title">{weapon ? 'Weapon class' : 'Resistances'}</h3>
               <div className="resist-grid">
                 {resists.map(r => (
                   <div key={r} className="resist-cell"><span>{r}</span><strong>{item[r]}</strong></div>
@@ -83,7 +93,10 @@ export default function ItemPage({ id }) {
           {regen.length > 0 && (
             <dl className="facts">{regen.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{item[k]}</dd></div>)}</dl>
           )}
-          {!resists.length && !stats.length && !regen.length && <p className="room-empty">No numbers recorded for this item.</p>}
+          {use.length > 0 && (
+            <dl className="facts">{use.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          )}
+          {!resists.length && !stats.length && !regen.length && !use.length && <p className="room-empty">No numbers recorded for this item.</p>}
           {!item.standard_resist_range && item.type === 'a' && <p className="section-note">Non-standard resistance range.</p>}
         </section>
 
@@ -96,6 +109,19 @@ export default function ItemPage({ id }) {
             <>
               <h3 className="sub-title">Found</h3>
               <dl className="facts">{found.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </>
+          )}
+          {hasLore && (
+            <>
+              <h3 className="sub-title">Lore</h3>
+              {lore.quality?.length > 0 && lore.quality.map((q, i) => <p key={i} className="section-note">{q}</p>)}
+              {lore.breakdown?.length > 0 && (
+                <dl className="facts">{lore.breakdown.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              )}
+              {lore.enhancements?.length > 0 && (
+                <dl className="lore-list">{lore.enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              )}
+              {lore.legend && <blockquote className="lore-legend">{lore.legend}</blockquote>}
             </>
           )}
           {item.versions?.length > 0 && (

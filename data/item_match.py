@@ -14,9 +14,15 @@ from . import models
 TRAILING = re.compile(r'\s*(\([^()]*\)|\{[^{}]*\}|\[[^\[\]]*\])\s*$')
 
 
+ARTICLE = re.compile(r'^(the|a|an)\s+')
+
+
 def normalize(name):
-    name = ' '.join(str(name).split()).lower()
-    return name[:-1].rstrip() if name.endswith('.') else name
+    """Lower case, single spaces, no closing period, no leading the/a/an and no *
+    (eq says The Rod of Lordly Might, examine says *Rod of Lordly Might)."""
+    name = ' '.join(str(name).split()).lower().lstrip('*').strip()
+    name = name[:-1].rstrip() if name.endswith('.') else name
+    return ARTICLE.sub('', name)
 
 
 def base(name):
