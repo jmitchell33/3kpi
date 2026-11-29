@@ -332,6 +332,36 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
 
 QUALITIES = ('legendary', 'superior', 'good', 'average', 'poor')
 
+SCORE_LIVE = (
+    ('Exp', 'exp'), ('Money', 'money'), ('Bank', 'bank'), ('Quests', 'quests'),
+    ('Arch foe', 'arch_foe'), ('Best kill', 'best_kill'), ('Best solo', 'best_solo'),
+    ('Hps', 'hp'), ('Sps', 'sp'), ('Gps', 'gp'), ('Hunted by', 'hunted_by'),
+    ('Wimpy', 'wimpy'), ('Defense', 'defense'),
+    ('You are', 'you_are_hp'), ('You are', 'you_are_sp'), ('You are', 'you_are_gp'),
+    ('Resistances', 'resistances'),
+)
+
+
+def _score_details(character, live):
+    """[[label, value], ...] for the page: my[score]'s fields, then score_live's, in score's order."""
+    out = []
+    if character.level:
+        out.append(['Level', f'{character.level_title} ({character.level})'.strip()])
+    if character.guild:
+        out.append(['Guild', f'{character.guild} ({character.guild_level})' if character.guild_level else character.guild])
+    for label, value in (('Age', character.age), ('Status', character.status), ('Expl', character.explore),
+                         ('Kills', character.kills), ('Deaths', character.deaths), ('Circle', character.circle)):
+        if value not in (None, ''):
+            out.append([label, f'{value:,}' if isinstance(value, int) else value])
+    for label, key in SCORE_LIVE:
+        value = live.get(key, '')
+        if key in ('hp', 'sp', 'gp') and value:
+            maximum = live.get(f'{key}_max', '')
+            value = f'{value} / {maximum}' if maximum else value
+        if value:
+            out.append([label, ' '.join(value.split())])
+    return out
+
 
 class CharacterDetail(viewsets.ViewSet):
     """The characters 3kpi has data for: from apiPostCharacter, eternal powers and satchels.
@@ -386,6 +416,12 @@ class CharacterDetail(viewsets.ViewSet):
                         setattr(character, field, int(str(data.get(field, '')).replace(',', '')))
                     except ValueError:
                         setattr(character, field, None)
+                # The rest of score, from 3kdb's score_live (score_exp, score_bank ...), in the game's order
+                live = {key[len('score_'):]: str(value).strip() for key, value in data.items()
+                        if key.startswith('score_') and not key[len('score_'):].isdigit()}
+                if live:
+                    character.title = live.get('title', '')[:255]
+                    character.score_details = _score_details(character, live)
                 character.score_updated = now
                 parts.append('score')
 

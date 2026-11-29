@@ -545,3 +545,25 @@ class ScoreAndGuildScoreTests(ApiTestBase):
         self.client.post('/api/characters/', body, format='json')
         p = self.client.get('/api/characters/byron/').data['profile']
         self.assertEqual((p['level'], p['guild_level'], p['kills']), (150, '102', 633949))
+
+
+class ScoreLiveTests(ApiTestBase):
+    """apiPostCharacter sends my[score] and score.tin's score_live fields (score_exp and so on)."""
+
+    def test_score_live_fields(self):
+        self.auth()
+        body = {'name': 'byron', 'has_score': '1', 'level': '142', 'level_title': 'Avatar', 'guild': 'Bard',
+                'guild_level': '101', 'kills': '633949', 'deaths': '2636', 'explore': '37073',
+                'score_title': 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)',
+                'score_exp': '11,444,046,127,104', 'score_bank': '149,683,108', 'score_hp': '8000', 'score_hp_max': '7940',
+                'score_you_are_hp': 'Extremely drunk', 'score_you_are_gp': 'Able to eat tons', 'score_defense': 'Superb'}
+        res = self.client.post('/api/characters/', body, format='json')
+        self.assertEqual(res.data['parts'], ['score'])
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['title'], 'BBB Byron Brings Bloodbaths to Elevator Shafts (demonic)')
+        d = p['score_details']
+        self.assertEqual(d[:2], [['Level', 'Avatar (142)'], ['Guild', 'Bard (101)']])
+        self.assertIn(['Kills', '633,949'], d)
+        self.assertIn(['Exp', '11,444,046,127,104'], d)
+        self.assertIn(['Hps', '8000 / 7940'], d)
+        self.assertEqual([v for k, v in d if k == 'You are'], ['Extremely drunk', 'Able to eat tons'])
