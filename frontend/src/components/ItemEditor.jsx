@@ -11,14 +11,14 @@ const TYPES = [['w', 'Weapon'], ['a', 'Armour'], ['i', 'Item'], ['o', 'Object']]
 
 const TEXT = [['short', 'Name'], ['kind', 'Lore type'], ['value', 'Value'], ['weapon_skill', 'Weapon skill'], ['condition', 'Condition']]
 const NUMBERS = [
-  ['level_required', 'Level'], ['block', 'Block %'],
+  ['level_required', 'Level'], ['block', 'Block %'], ['smd', 'SMD %'],
   ['edged', 'Edged'], ['blunt', 'Blunt'], ['fire', 'Fire'], ['ice', 'Ice'], ['acid', 'Acid'],
   ['electricity', 'Electricity'], ['mind', 'Mind'], ['energy', 'Energy'], ['poison', 'Poison'], ['radiation', 'Radiation'],
   ['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha'],
   ['hp_regen', 'HP regen'], ['sp_regen', 'SP regen'], ['hp_drain', 'HP drain'], ['sp_drain', 'SP drain'],
 ]
 const FLAGS = [
-  ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'], ['smd', 'Special melee defense'],
+  ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'],
   ['bind_on_pickup', 'Binds on pickup'], ['bind_on_equip', 'Binds on equip'], ['exceptionally_balanced', 'Exceptionally balanced'],
   ['standard_resist_range', 'Standard resist range'], ['ftouchable', 'F-touchable'], ['transmutable', 'Transmutable'], ['duplicable', 'Duplicable'],
 ]
@@ -110,7 +110,7 @@ export default function ItemEditor({ item, onSaved, onCancel }) {
         {NUMBERS.map(([k, label]) => (
           <label key={k} className="field">
             <span>{label}</span>
-            <input inputMode="numeric" value={form[k]} onChange={e => set(k, e.target.value)} />
+            <input inputMode={k === 'smd' ? 'decimal' : 'numeric'} value={form[k]} onChange={e => set(k, e.target.value)} />
           </label>
         ))}
       </div>

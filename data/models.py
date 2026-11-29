@@ -36,12 +36,12 @@ ITEM_IDENTITY_FIELDS = (
     'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain',
     'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary',
     'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
-    'smd', 'specials',
+    'specials',
     'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
     'weapon_skill', 'level_required', 'exceptionally_balanced',
 )
 # Not part of it: where it was found, its condition (each copy wears), and what only a bard's
-# lore shows (lore, kind, value). A bard and a non-bard posting the same item still match
+# lore shows (lore, kind, value, smd). A bard and a non-bard posting the same item still match
 
 
 def item_fingerprint(item):
@@ -234,7 +234,9 @@ class Item(models.Model):
     stats_wis = models.IntegerField(null=True)
     stats_dex = models.IntegerField(null=True)
     stats_cha = models.IntegerField(null=True)
-    smd = models.BooleanField(default=False, blank=False)
+    # Special melee defense: the % chance to dodge melee attacks while it's worn (lore's SMD: line,
+    # +5.0% shows as 5.0). Empty when it isn't known
+    smd = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     specials = models.TextField(blank=True)
     edged = models.IntegerField(null=True)
     blunt = models.IntegerField(null=True)

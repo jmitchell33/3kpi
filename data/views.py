@@ -217,9 +217,9 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         item, created = _save_or_merge(serializer, models.Item)
         if not created:
-            # Already stored: lore, value and condition aren't part of what makes it this item,
+            # Already stored: lore, value, condition and SMD aren't part of what makes it this item,
             # so a later post (a bard's, say) can add them
-            changed = [f for f in ('lore', 'kind', 'value', 'condition')
+            changed = [f for f in ('lore', 'kind', 'value', 'condition', 'smd')
                        if serializer.validated_data.get(f) and getattr(item, f) != serializer.validated_data[f]]
             for f in changed:
                 setattr(item, f, serializer.validated_data[f])

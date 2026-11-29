@@ -729,8 +729,11 @@ class SpeedoTests(ApiTestBase):
             'This armor provides special defense against melee attacks.', 'This armor has the following resistances:',
             'poor edged, poor blunt, poor fire, poor ice', 'This looks the same as when you put it on.'])
         self.assertEqual((out['short'], out['condition'], out['type']), ('Purple Speedo {extra-tight}', 'heightened', 'a'))
-        self.assertTrue(out['legendary'] and out['smd'])
-        self.assertEqual(out['specials'], 'It has a magical glow about it.\npoor edged, poor blunt, poor fire, poor ice')
+        self.assertTrue(out['legendary'])
+        self.assertNotIn('smd', out)
+        self.assertEqual(out['specials'], 'It has a magical glow about it.\n'
+                                          'This armor provides special defense against melee attacks.\n'
+                                          'poor edged, poor blunt, poor fire, poor ice')
 
 
 class SiteLoginTests(APITestCase):
@@ -795,3 +798,33 @@ class LoginCsrfTests(APITestCase):
         res = client.post('/api/auth/login/', {'username': 'byron', 'password': 'a-long-test-password'}, format='json')
         self.assertEqual(res.status_code, 403)
         self.assertFalse(client.get('/api/auth/me/').data['authenticated'])
+
+
+class SmdTests(ApiTestBase):
+    """SMD is a % from lore. A non-bard's post and a bard's find the same item, the bard's adds the %."""
+    EXA = ['*Ring of Hearts (worn on right hand)', 'A heart-shaped ring.', 'The ring is in pristine condition.',
+           'This armor provides special defense against melee attacks.', 'It looks very light.']
+    LORE = ['You carefully study *Ring of Hearts (worn on right hand)...', '--- *Ring of Hearts (worn on right hand) ---',
+            'Type:       ring', 'Value:      common', '--- Enhancements ---',
+            'SMD:          +2.1% chance to dodge melee attacks while equipped', 'On Wear:      May trigger special effects when worn.']
+
+    def lines(self, prefix, lines):
+        return {f'{prefix}_{n}': line for n, line in enumerate(lines, 1)}
+
+    def test_lore_fills_in_the_percent(self):
+        self.auth()
+        first = self.client.post('/api/item/', self.lines('exa', self.EXA), format='json')
+        self.assertIsNone(self.client.get(f"/api/item/{first.data['id']}/").data['smd'])
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual((again.status_code, again.data['id']), (200, first.data['id']))
+        d = self.client.get(f"/api/item/{first.data['id']}/").data
+        self.assertEqual(d['smd'], '2.1')
+        self.assertIn('This armor provides special defense against melee attacks.', d['specials'])
+
+    def test_staff_can_type_it(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        item = models.Item.objects.create(short='A cloak')
+        res = self.client.patch(f'/api/item/{item.id}/', {'smd': 3.5}, format='json')
+        self.assertEqual((res.status_code, res.data['smd']), (200, '3.5'))

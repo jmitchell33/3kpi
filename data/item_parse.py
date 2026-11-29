@@ -127,8 +127,9 @@ def parse_examine(lines):
         elif line == 'This item will bind to you when equipped.':
             out['bind_on_equip'] = True
         elif line == 'This armor provides special defense against melee attacks.':
-            out['smd'] = True
+            # No number here, lore's SMD: line has the %. Kept as a special so a non-bard sees it
             armour = True
+            known = False
         elif m := re.match(r'^Block chance\s*:\s*~?(\d+)%', line):
             out['block'] = int(m.group(1))
         elif line == 'This armor has a non-standard resistance range.':
@@ -201,6 +202,10 @@ def parse_lore(lines):
         fields['kind'] = lore['type'][:100]
     if lore['value']:
         fields['value'] = lore['value'][:100]
+    for label, value in lore['enhancements']:
+        m = re.match(r'^\+?(-?\d+(?:\.\d+)?)%', value) if label == 'SMD' else None
+        if m:
+            fields['smd'] = m.group(1)
     for label, value in lore['breakdown']:
         kind = _resist_name(label)
         if kind in RESISTS and re.fullmatch(r'-?\d+', value):

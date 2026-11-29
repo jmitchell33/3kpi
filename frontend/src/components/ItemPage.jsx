@@ -6,9 +6,9 @@ import ItemEditor from './ItemEditor'
 
 const RESISTS = ['edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation']
 const STATS = [['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha']]
-const REGEN = [['hp_regen', 'HP regen'], ['sp_regen', 'SP regen'], ['hp_drain', 'HP drain'], ['sp_drain', 'SP drain'], ['block', 'Block %']]
+const REGEN = [['smd', 'SMD (melee dodge)'], ['block', 'Block %'], ['hp_regen', 'HP regen'], ['sp_regen', 'SP regen'], ['hp_drain', 'HP drain'], ['sp_drain', 'SP drain']]
 const FLAGS = [
-  ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'], ['smd', 'Special melee defense'],
+  ['legendary', 'Legendary'], ['unbreakable', 'Unbreakable'], ['cursed', 'Cursed'],
   ['bind_on_pickup', 'Binds on pickup'], ['bind_on_equip', 'Binds on equip'], ['ftouchable', 'F-touchable'],
   ['transmutable', 'Transmutable'], ['duplicable', 'Duplicable'],
 ]
@@ -120,7 +120,7 @@ export default function ItemPage({ id }) {
             </>
           )}
           {regen.length > 0 && (
-            <dl className="facts">{regen.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{item[k]}</dd></div>)}</dl>
+            <dl className="facts">{regen.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{k === 'smd' ? `+${Number(item[k])}%` : item[k]}</dd></div>)}</dl>
           )}
           {use.length > 0 && (
             <dl className="facts">{use.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
