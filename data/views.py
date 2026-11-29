@@ -9,7 +9,7 @@ from rest_framework import status, viewsets
 from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
-from . import character_parse, models, serializers
+from . import character_parse, item_match, models, serializers
 
 
 def _payload(request):
@@ -162,8 +162,25 @@ class EternalPowerDetail(viewsets.ModelViewSet):
 
 
 class ItemDetail(viewsets.ModelViewSet):
-    queryset = models.Item.objects.all()
     serializer_class = serializers.ItemSerializer
+
+    # ?search=word finds items with the words in their name, ?name= finds one name exactly
+    # (ignoring case), as a character's gear links do when several items share it
+    def get_queryset(self):
+        items = models.Item.objects.select_related('parent_monster', 'parent_room', 'parent_area').order_by('short', 'id')
+        name = self.request.query_params.get('name')
+        if name:
+            exact = [i.pk for i in items if item_match.normalize(i.short) == item_match.normalize(name)]
+            loose = exact or [i.pk for i in items if item_match.base(i.short) == item_match.base(name)]
+            items = items.filter(pk__in=loose)
+        for word in self.request.query_params.get('search', '').split():
+            items = items.filter(short__icontains=word)
+        return items
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return serializers.ItemDetailSerializer
+        return serializers.ItemSerializer
 
     # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge
     def create(self, request, *args, **kwargs):
@@ -363,6 +380,17 @@ def _score_details(character, live):
     return out
 
 
+def _with_item_links(profile):
+    """Give each equipment and inventory line the item it is: item (an id, when one item has
+    that name) and items (how many do). The page links one to the item, several to a list."""
+    exact, loose = item_match.index_items()
+    for row in profile['equipment']:
+        row['item_id'], row['items'] = item_match.match(row['item'], exact, loose)
+    for row in profile['inventory']:
+        row['item_id'], row['items'] = item_match.match(row['name'], exact, loose)
+    return profile
+
+
 class CharacterDetail(viewsets.ViewSet):
     """The characters 3kpi has data for: from apiPostCharacter, eternal powers and satchels.
 
@@ -521,7 +549,7 @@ class CharacterDetail(viewsets.ViewSet):
         name = profile.name if profile else eternal.character if eternal else rows[0].character
         return Response({
             'name': name,
-            'profile': serializers.CharacterSerializer(profile).data if profile else None,
+            'profile': _with_item_links(serializers.CharacterSerializer(profile).data) if profile else None,
             'eternal_powers': serializers.EternalPowersSerializer(eternal).data if eternal else None,
             'satchel': list(satchel.values()),
         })

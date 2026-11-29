@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import ItemLink from './ItemLink'
 
 const STATS = [
   ['strength', 'Strength'], ['dexterity', 'Dexterity'], ['wisdom', 'Wisdom'],
@@ -97,7 +98,7 @@ export function Equipment({ profile }) {
           {rows.map((e, i) => (
             <div key={i} className={i > 0 && rows[i - 1].slot === e.slot ? 'same-slot' : ''}>
               <dt>{i > 0 && rows[i - 1].slot === e.slot ? '' : e.slot}</dt>
-              <dd>{e.item}</dd>
+              <dd><ItemLink name={e.item} itemId={e.item_id} items={e.items} /></dd>
             </div>
           ))}
         </dl>
@@ -133,7 +134,7 @@ export function Inventory({ profile }) {
                 {shown.map((r, i) => (
                   <tr key={i}>
                     <td className="col-num">{r.quantity}</td>
-                    <td className="col-text">{r.kept && <span className="kept" title="Kept">★ </span>}{r.name}</td>
+                    <td className="col-text">{r.kept && <span className="kept" title="Kept">★ </span>}<ItemLink name={r.name} itemId={r.item_id} items={r.items} /></td>
                     <td className="col-text item-state">{r.state}</td>
                   </tr>
                 ))}

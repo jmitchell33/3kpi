@@ -480,7 +480,7 @@ class CharacterPostTests(ApiTestBase):
         self.assertEqual((p['strength'], p['strength_real'], p['max_hp'], p['max_hp_real']), (303, 275, 8450, 4094))
         self.assertEqual(p['resistances'], 'High High High Low')
         self.assertEqual([e['slot'] for e in p['equipment']], ['Wielded', 'On fingers', 'On fingers', 'On fingers', 'Unknown'])
-        self.assertEqual(p['inventory'][2], {'quantity': 1, 'name': 'Balangool Armour (Bright Green Aura) (gemchanted with legendary major insight)', 'kept': True, 'state': 'worn adhered to skin'})
+        self.assertEqual(p['inventory'][2], {'quantity': 1, 'name': 'Balangool Armour (Bright Green Aura) (gemchanted with legendary major insight)', 'kept': True, 'state': 'worn adhered to skin', 'item_id': None, 'items': 0})
         self.assertEqual(p['inventory'][3]['state'], 'lit')
         self.assertEqual((p['coins'], p['encumbrance']), (81050, 'collapsing under your load'))
         listed = self.client.get('/api/characters/').data
@@ -492,7 +492,7 @@ class CharacterPostTests(ApiTestBase):
         res = self.client.post('/api/characters/', {'name': 'byron', 'eq_1': 'Head:         A paper hat'}, format='json')
         self.assertEqual((res.status_code, res.data['parts']), (200, ['equipment (1)']))
         p = self.client.get('/api/characters/byron/').data['profile']
-        self.assertEqual(p['equipment'], [{'slot': 'Head', 'item': 'A paper hat'}])
+        self.assertEqual(p['equipment'], [{'slot': 'Head', 'item': 'A paper hat', 'item_id': None, 'items': 0}])
         # Parts not posted are kept
         self.assertEqual((p['strength'], len(p['inventory'])), (303, 4))
 
@@ -567,3 +567,43 @@ class ScoreLiveTests(ApiTestBase):
         self.assertIn(['Exp', '11,444,046,127,104'], d)
         self.assertIn(['Hps', '8000 / 7940'], d)
         self.assertEqual([v for k, v in d if k == 'You are'], ['Extremely drunk', 'Able to eat tons'])
+
+
+class ItemLinkTests(ApiTestBase):
+    def setUp(self):
+        super().setUp()
+        self.rod = models.Item.objects.create(short='The Rod of Lordly Might', slot='Weapon', type='w')
+        self.helm = models.Item.objects.create(short='Helmet of Aeonos', slot='Helmet', type='a')
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', block=1)
+        models.Item.objects.create(short='Ring of Hearts', slot='Ring', block=2)
+        c = models.Character.objects.create(name='byron')
+        for n, (slot, item) in enumerate([('Wielded', 'The Rod of Lordly Might'), ('Head', 'Helmet of Aeonos (transcendent)'),
+                                          ('On fingers', 'Ring of Hearts'), ('Feet', 'Balangool Boots')], 1):
+            models.CharacterEquipment.objects.create(character=c, position=n, slot=slot, item=item)
+        models.CharacterInventory.objects.create(character=c, position=1, name='the rod of  lordly might', kept=True, state='wielded')
+
+    def test_gear_links_to_items(self):
+        p = self.client.get('/api/characters/byron/').data['profile']
+        links = [(e['item'], e['item_id'], e['items']) for e in p['equipment']]
+        self.assertEqual(links, [
+            ('The Rod of Lordly Might', self.rod.id, 1),
+            ('Helmet of Aeonos (transcendent)', self.helm.id, 1),  # the (transcendent) is set aside
+            ('Ring of Hearts', None, 2),                           # two versions: a list
+            ('Balangool Boots', None, 0),                          # not stored yet
+        ])
+        self.assertEqual((p['inventory'][0]['item_id'], p['inventory'][0]['items']), (self.rod.id, 1))
+
+    def test_name_and_search_lists(self):
+        res = self.client.get('/api/item/?name=ring of hearts')
+        self.assertEqual(res.data['count'], 2)
+        res = self.client.get('/api/item/?search=rod lordly')
+        self.assertEqual([i['short'] for i in res.data['results']], ['The Rod of Lordly Might'])
+
+    def test_item_page(self):
+        self.rod.parent_area = self.area
+        self.rod.parent_room = self.room
+        self.rod.save()
+        d = self.client.get(f'/api/item/{self.rod.id}/').data
+        self.assertEqual((d['area'], d['room'], d['roomID'], d['monster']), ('Mystic Forest', 'A clearing', 1234, None))
+        ring = models.Item.objects.filter(short='Ring of Hearts').first()
+        self.assertEqual(len(self.client.get(f'/api/item/{ring.id}/').data['versions']), 1)

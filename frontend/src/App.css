@@ -496,3 +496,21 @@ table.inventory .col-num { text-align: right; width: 3rem; font-variant-numeric:
   .char-nav-item { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
   .char-nav-item.active { border-bottom-color: var(--accent); }
 }
+
+/* ---------- Items ---------- */
+
+.item-link { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+.item-link:hover { color: var(--accent); border-bottom-style: solid; }
+.item-versions { color: var(--text-muted); font-size: 0.8em; }
+.item-unknown { color: var(--text); }
+.link-button { background: none; border: none; cursor: pointer; font: inherit; padding: 0; text-align: left; }
+.item-title { color: var(--room-title); }
+.item-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; align-items: start; }
+.resist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.4rem; margin-bottom: 1rem; }
+.resist-cell { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; text-transform: capitalize; }
+.resist-cell strong { font-variant-numeric: tabular-nums; }
+.flag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
+.item-specials { color: var(--room-title); margin-bottom: 0.75rem; }
+.item-desc { line-height: 1.6; margin-bottom: 1rem; }
+.plain-list { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
+tr.click-row { cursor: pointer; }

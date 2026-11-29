@@ -12,6 +12,22 @@ class ItemSerializer(serializers.ModelSerializer):
         model = Item
         fields = ('id', 'parent_monster', 'parent_area', 'parent_room', 'short', 'type', 'classification', 'description', 'slot', 'weight', 'unbreakable', 'cursed', 'standard_resist_range', 'block', 'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain', 'ftouchable', 'transmutable', 'duplicable', 'bind_on_pickup', 'bind_on_equip', 'legendary', 'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha', 'smd', 'specials', 'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation')
 
+class ItemDetailSerializer(ItemSerializer):
+    """One item, with the names of where it was found and its other versions (same name, other stats)."""
+    monster = serializers.CharField(source='parent_monster.short', default=None, read_only=True)
+    room = serializers.CharField(source='parent_room.room_short', default=None, read_only=True)
+    roomID = serializers.IntegerField(source='parent_room.roomID', default=None, read_only=True)
+    area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
+    versions = serializers.SerializerMethodField()
+
+    class Meta(ItemSerializer.Meta):
+        fields = ItemSerializer.Meta.fields + ('monster', 'room', 'roomID', 'area', 'versions')
+
+    def get_versions(self, item):
+        others = Item.objects.filter(short__iexact=item.short).exclude(pk=item.pk).order_by('id')
+        return [{'id': o.id, 'short': o.short, 'slot': o.slot, 'classification': o.classification} for o in others]
+
+
 class AreaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Area

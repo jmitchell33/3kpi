@@ -3,14 +3,21 @@ import { Link, match, usePath } from './router'
 import HomeRoom from './components/HomeRoom'
 import CharacterPage from './components/CharacterPage'
 import EternalPowersTable from './components/EternalPowersTable'
+import ItemPage from './components/ItemPage'
+import ItemsPage from './components/ItemsPage'
 
 function Page({ path }) {
-  if (path === '/') return <HomeRoom />
+  const pathname = path.split('?')[0]
+  if (pathname === '/') return <HomeRoom />
+
+  const item = match('/item/:id', path)
+  if (item) return <ItemPage id={item.id} />
+  if (pathname === '/items') return <ItemsPage />
 
   const character = match('/character/:name', path)
   if (character) return <CharacterPage name={character.name} />
 
-  if (path === '/eternal') {
+  if (pathname === '/eternal') {
     return (
       <div className="page">
         <Link to="/" className="back-link">← back to the Hall</Link>
