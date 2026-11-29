@@ -10,6 +10,8 @@ The site runs on its own Ubuntu 24.04 server (Oracle Cloud, 129.153.237.224), wh
 | Django, run by gunicorn | systemd service `3kpi`, socket `/run/3kpi/gunicorn.sock` |
 | Web server and HTTPS | nginx (`deploy/nginx-3kpi.conf`), certificate from Let's Encrypt via certbot |
 | Admin | only on `127.0.0.1:8081` on the server, via SSH tunnel (see below) |
+| App user | `threekpi`: no shell, no sudo, can't write the code |
+| Backups | nightly `pg_dump` to `/var/backups/3kpi`, 14 days kept (`3kpi-backup.timer`) |
 | Database | PostgreSQL 16 on the same server, database and user `threekpi` |
 
 ## Deploy
@@ -33,6 +35,47 @@ ssh -N -L 8081:127.0.0.1:8081 3kpi
 ```
 
 Leave that running, and browse to <http://localhost:8081/admin/>. Press Ctrl+C to close the tunnel.
+
+## API access
+
+- Anyone can read.
+- Adding a record (POST) needs an API token. 3kdb's token should belong to a **non-staff** user.
+- Changing or deleting a record by id (PUT, PATCH, DELETE) needs a **staff** account, so a leaked 3kdb token can't edit or wipe data.
+- The live API is JSON only (the browsable HTML API is off), and lists come back 100 at a time (`?page_size=` up to 500).
+
+## Backups
+
+```sh
+ssh 3kpi sudo ls -lh /var/backups/3kpi                       # list dumps
+ssh 3kpi sudo systemctl start 3kpi-backup                    # take one now
+ssh 3kpi sudo -u postgres pg_restore --clean --if-exists -d threekpi /var/backups/3kpi/<file>.dump
+```
+
+The dumps live on the same server, so they cover mistakes and bad deploys, not losing the server. Copy one off now and then: `scp 3kpi:/var/backups/3kpi/<file>.dump .` (it needs `sudo` to read, so copy it to `~` on the server first).
+
+## Security
+
+Hardening follows the OWASP Top 10 (2025):
+
+| OWASP | What's in place |
+|---|---|
+| A01 Broken Access Control | Writes need a token, and edits/deletes need staff (`data/permissions.py`). Admin not public. Unknown host names and the bare IP get no answer. |
+| A02 Security Misconfiguration | `DEBUG` off, `check --deploy` must pass on every deploy, browsable API off, `server_tokens off`, nothing listening except 22/80/443, rpcbind off, SSH key-only with no root login and no forwarding except `-L`. |
+| A03 Software Supply Chain | Python packages pinned in `requirements.txt`, npm installs exactly what's in `package-lock.json` (`npm ci`), code comes only from GitHub over HTTPS with `--ff-only`. Check with `pip-audit -r requirements.txt` and `npm audit`. |
+| A04 Cryptographic Failures | HTTPS only: TLS 1.2/1.3 with forward-secret ciphers, HSTS for 2 years, secure + HttpOnly cookies. Secrets live only in `/etc/3kpi/env`, never in git. Postgres passwords use scram-sha-256. |
+| A05 Injection | Django ORM only (no raw SQL). React escapes output and the app uses no `innerHTML`. A strict Content-Security-Policy blocks inline and outside scripts. 3kdb builds JSON in Python, not in a shell. |
+| A06 Insecure Design | Per-IP rate limits and connection limits in nginx, 1 MB request cap, pagination caps list size, gunicorn request limits and timeouts. |
+| A07 Authentication Failures | Admin only through an SSH tunnel. Django's password validators. Admin sessions end after 8 hours or when the browser closes. |
+| A08 Software/Data Integrity | Satchel posts save all or nothing. Deploy stops at the first failed step and the old code keeps serving. Nightly database backups. |
+| A09 Logging & Alerting | App errors, refused hosts and CSRF failures go to `journalctl -u 3kpi`, every request is in the nginx access log. |
+| A10 Exceptional Conditions | Bad input gets a 400 naming the field, never a traceback. Generic error pages, gunicorn restarts crashed workers, memory cap on the app. |
+
+The app runs sandboxed by systemd (read-only filesystem, no privilege gain, no new capabilities, limited system calls). See `deploy/3kpi.service`.
+
+Still worth doing:
+- Turn on 2FA for the GitHub account, and protect `main` so nothing reaches the server without going through it.
+- Copy backups off the server (Oracle Object Storage has a free tier).
+- Upgrade the frontend build tools (Vite 5 → current). `npm audit` reports issues in Vite's dev server and build tools. They don't reach the live site, since the server only serves the built files, but upgrading needs Node 20+ and the server has Node 18.
 
 ## Useful commands
 
@@ -67,3 +110,4 @@ POSTGRES_PASSWORD=<the threekpi database user's password>
 5. Secrets: `/etc/3kpi/env` as above.
 6. Certificate: `certbot certonly --webroot -w /var/www/html -d 3kpi.icu -d www.3kpi.icu --deploy-hook "systemctl reload nginx"`. It renews automatically (systemd timer `certbot.timer`).
 7. First `deploy.sh`, then `manage.py createsuperuser`.
+8. SSH hardening in `/etc/ssh/sshd_config.d/10-3kpi-hardening.conf` (copy in `deploy/sshd-hardening.conf`), and `rpcbind` disabled: `sudo systemctl disable --now rpcbind.socket rpcbind.service`.

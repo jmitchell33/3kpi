@@ -1,24 +1,62 @@
 # The Django app, run by gunicorn. Installed to /etc/systemd/system/3kpi.service by deploy.sh.
-# nginx talks to it over the socket in /run/3kpi, so it never listens on a public port.
+# nginx talks to it over the socket in /run/3kpi, so it never listens on a network port.
+#
+# It runs as its own user, threekpi, which has no shell, no sudo and no write access to the code
+# (the code belongs to ubuntu). The sandbox settings below shrink what a bug in the app could
+# reach: the whole filesystem is read-only to it, it can't gain privileges, and it can only make
+# local and internet connections (Postgres and the socket).
 [Unit]
 Description=3kpi Django app (gunicorn)
 After=network.target postgresql.service
 Wants=postgresql.service
 
 [Service]
-User=ubuntu
+User=threekpi
 # The socket's group, so nginx (www-data) can use it
 Group=www-data
 WorkingDirectory=/srv/3kpi/app
 EnvironmentFile=/etc/3kpi/env
 RuntimeDirectory=3kpi
+RuntimeDirectoryMode=0750
+UMask=0027
 # 2 workers fits the 1 GB server
 ExecStart=/srv/3kpi/venv/bin/gunicorn db3k.wsgi:application \
     --bind unix:/run/3kpi/gunicorn.sock --umask 007 \
-    --workers 2 --timeout 30 \
+    --workers 2 --timeout 30 --max-requests 2000 --max-requests-jitter 200 \
+    --limit-request-line 4094 --limit-request-fields 50 \
     --access-logfile - --error-logfile -
 Restart=on-failure
 RestartSec=3
+
+# Memory cap, so a runaway request can't starve Postgres and nginx
+MemoryHigh=350M
+MemoryMax=500M
+
+# Sandbox
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
 
 [Install]
 WantedBy=multi-user.target

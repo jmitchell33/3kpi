@@ -43,6 +43,40 @@ class AuthTests(ApiTestBase):
         res = self.client.post('/api/area/', {'name': 'Nowhere'}, format='json')
         self.assertEqual(res.status_code, 201)
 
+    def test_token_cannot_change_or_delete(self):
+        # A 3kdb token can add records, but a leaked one can't edit or wipe them
+        self.auth()
+        res = self.client.patch(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        res = self.client.put(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        res = self.client.delete(f'/api/area/{self.area.pk}/')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(models.Area.objects.get(pk=self.area.pk).name, 'Mystic Forest')
+
+    def test_staff_can_change_and_delete(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        res = self.client.patch(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 200)
+        res = self.client.delete(f'/api/room/{self.room.pk}/')
+        self.assertEqual(res.status_code, 204)
+
+
+class PaginationTests(ApiTestBase):
+    def test_lists_are_paginated_and_capped(self):
+        models.Area.objects.bulk_create([models.Area(name=f'Area {n}') for n in range(120)])
+        res = self.client.get('/api/area/')
+        self.assertEqual(res.data['count'], 121)
+        self.assertEqual(len(res.data['results']), 100)
+        self.assertIsNotNone(res.data['next'])
+        res = self.client.get('/api/area/?page_size=100000')
+        self.assertEqual(len(res.data['results']), 121)
+        models.Area.objects.bulk_create([models.Area(name=f'More {n}') for n in range(500)])
+        res = self.client.get('/api/area/?page_size=100000')
+        self.assertEqual(len(res.data['results']), 500)
+
 
 class RoomTests(ApiTestBase):
     def test_room_with_known_area(self):

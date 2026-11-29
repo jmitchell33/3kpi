@@ -36,14 +36,22 @@ main() {
     echo "== Frontend build"
     (cd frontend && npm ci --no-audit --no-fund --loglevel=error && npm run build --silent)
 
-    echo "== Service and nginx config"
-    sudo install -m 644 deploy/3kpi.service /etc/systemd/system/3kpi.service
+    echo "== Django security check"
+    "$VENV/bin/python" manage.py check --deploy --fail-level WARNING
+
+    echo "== Service, backup and nginx config"
+    # The app runs as its own user with no shell and no sudo (see deploy/3kpi.service)
+    id threekpi >/dev/null 2>&1 || sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin threekpi
+    sudo install -d -m 700 -o postgres -g postgres /var/backups/3kpi
+    sudo install -m 644 deploy/3kpi.service deploy/3kpi-backup.service deploy/3kpi-backup.timer /etc/systemd/system/
+    sudo install -m 644 deploy/nginx-security-headers.conf /etc/nginx/snippets/3kpi-security-headers.conf
     sudo install -m 644 deploy/nginx-3kpi.conf /etc/nginx/sites-available/3kpi
     sudo ln -sfn /etc/nginx/sites-available/3kpi /etc/nginx/sites-enabled/3kpi
     sudo rm -f /etc/nginx/sites-enabled/default
     sudo nginx -t -q
     sudo systemctl daemon-reload
     sudo systemctl enable -q 3kpi
+    sudo systemctl enable -q --now 3kpi-backup.timer
 
     echo "== Restart"
     sudo systemctl restart 3kpi
@@ -52,7 +60,8 @@ main() {
     echo "== Check"
     local code=""
     for _ in $(seq 1 15); do
-        code=$(curl -s -o /dev/null -w '%{http_code}' --unix-socket /run/3kpi/gunicorn.sock \
+        # sudo: only threekpi and nginx's group can open the socket
+        code=$(sudo curl -s -o /dev/null -w '%{http_code}' --unix-socket /run/3kpi/gunicorn.sock \
             -H 'Host: www.3kpi.icu' -H 'X-Forwarded-Proto: https' http://localhost/api/ || true)
         [ "$code" = "200" ] && break
         sleep 1

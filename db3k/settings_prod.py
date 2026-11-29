@@ -89,16 +89,23 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Anyone can read. Writing needs a token (Authorization: Token <key>) or an admin login.
-# Make a token in the admin under Auth Token > Tokens, or: manage.py drf_create_token <user>
+# Anyone can read. Adding needs an API token (Authorization: Token <key>), and changing or
+# deleting needs a staff account (see data/permissions.py). Make a token in the admin under
+# Auth Token > Tokens, or: manage.py drf_create_token <user>
+# JSON only: the browsable HTML API is off on the live site, so there are fewer pages to attack.
+# Lists are paginated (data/pagination.py), so one request can't pull a whole table
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticatedOrReadOnly'],
+    'DEFAULT_PERMISSION_CLASSES': ['data.permissions.ReadAnyoneAddWithTokenChangeStaff'],
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.TokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PAGINATION_CLASS': 'data.pagination.Pagination',
+    'PAGE_SIZE': 100,
 }
 
+# The site and the API share one origin, so no other site may call the API from a browser
 CORS_ALLOWED_ORIGINS = [
     'https://3kpi.icu',
     'https://www.3kpi.icu',
@@ -111,7 +118,37 @@ CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8081',
 ]
 
+# HTTPS only. nginx does the redirect and sends HSTS and the other security headers,
+# these make Django agree with it
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+# An admin login lasts 8 hours, and ends when the browser closes
+SESSION_COOKIE_AGE = 8 * 60 * 60
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = True
+X_FRAME_OPTIONS = 'DENY'
+# nginx sends Strict-Transport-Security for every response, so Django doesn't add a second one
+SILENCED_SYSTEM_CHECKS = ['security.W004']
+
+# Server errors, refused hosts and other security events go to the app log
+# (sudo journalctl -u 3kpi). With DEBUG off, Django would otherwise only email them
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '{levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'django.server': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+}
