@@ -250,9 +250,23 @@ class MonsterAttackDetail(viewsets.ModelViewSet):
     serializer_class = serializers.MonsterAttackSerializer
 
 
-class CraftingComponentDetail(viewsets.ReadOnlyModelViewSet):
-    queryset = models.Crafting_Component.objects.all()
+class CraftingComponentDetail(viewsets.ModelViewSet):
+    queryset = models.Crafting_Component.objects.order_by('component_name')
     serializer_class = serializers.CraftingComponentSerializer
+
+    # 3kdb's apiPostComponent adds a component from its examine (Minimum and Trivial Skill).
+    # The name is stored lower case without apostrophes, like satchel posts send it. Posting a
+    # name that's already stored updates its levels
+    def create(self, request, *args, **kwargs):
+        data = _payload(request)
+        name = ' '.join(str(data.get('component_name', '')).replace("'", '').lower().split())
+        if not name:
+            raise ValidationError({'component_name': ['This field is required.']})
+        data['component_name'] = name
+        instance = models.Crafting_Component.objects.filter(component_name=name).first()
+        serializer = self.get_serializer(instance, data=data, partial=instance is not None)
+        serializer.is_valid(raise_exception=True)
+        return _result(serializer.save(), created=instance is None)
 
 
 class CraftingSatchelDetail(viewsets.ModelViewSet):

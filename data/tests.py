@@ -381,3 +381,29 @@ class AdamantiumTests(ApiTestBase):
         res = self.client.post('/api/satchel/', [entry], format='json')
         self.assertEqual((res.status_code, res.data['created']), (200, 1))
         self.assertNotIn('skipped', res.data)
+
+
+class ComponentTests(ApiTestBase):
+    def test_add_a_new_component_then_update_it(self):
+        self.auth()
+        res = self.client.post('/api/crafting_components/', {'component_name': 'Fava Bean', 'min_level': '60', 'max_level': '65'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        res = self.client.post('/api/crafting_components/', {'component_name': "fava  bean", 'min_level': 61, 'max_level': 66}, format='json')
+        self.assertEqual(res.status_code, 200)
+        c = models.Crafting_Component.objects.get()
+        self.assertEqual((c.component_name, c.min_level, c.max_level), ('fava bean', 61, 66))
+
+    def test_apostrophes_are_dropped_so_satchel_posts_find_it(self):
+        self.auth()
+        self.client.post('/api/crafting_components/', {'component_name': "Cancer's Tears", 'min_level': 70, 'max_level': 80}, format='json')
+        entry = json.dumps({'character': 'toren', 'component': 'Cancers Tears', 'component_quality': 'good', 'quantity': 12})
+        res = self.client.post('/api/satchel/', [entry], format='json')
+        self.assertEqual(res.data['created'], 1)
+
+    def test_needs_a_token_and_levels(self):
+        res = self.client.post('/api/crafting_components/', {'component_name': 'kiwi', 'min_level': 1, 'max_level': 2}, format='json')
+        self.assertEqual(res.status_code, 401)
+        self.auth()
+        res = self.client.post('/api/crafting_components/', {'component_name': 'kiwi'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('min_level', res.data)
