@@ -705,3 +705,15 @@ class ExamineWrapTests(ApiTestBase):
         self.assertEqual(out['short'], 'String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour (Bright Green Aura)]')
         self.assertEqual(out['description'], 'A string of love.')
         self.assertEqual(out['specials'], 'It has a magical glow about it.\nEquip Sets: Simpsons String 2.0 [Max: 1]')
+
+
+class CutOffNameTests(ApiTestBase):
+    def test_eq_cut_off_name_finds_the_item(self):
+        item = models.Item.objects.create(short='String of Love and Happiness 2.0 [Beaming Pendant: Balangool Armour (Bright Green Aura)]')
+        c = models.Character.objects.create(name='byron')
+        models.CharacterEquipment.objects.create(character=c, position=1, slot='Around neck',
+                                                 item='String of Love and Happiness 2.0 [Beaming Pendant: Balangool Arm')
+        models.CharacterEquipment.objects.create(character=c, position=2, slot='Head', item='Hat')
+        p = self.client.get('/api/characters/byron/').data['profile']
+        self.assertEqual(p['equipment'][0]['item_id'], item.id)
+        self.assertEqual(p['equipment'][1]['items'], 0)  # short names don't match on a prefix

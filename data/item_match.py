@@ -45,6 +45,14 @@ def index_items():
 
 
 def match(name, exact, loose):
-    """(item id or None, how many items match). One match links to it, more to a list."""
+    """(item id or None, how many items match). One match links to it, more to a list.
+
+    eq cuts long names off (String of Love and Happiness 2.0 [Beaming Pendant:
+    Balangool Arm), so a long enough name that matches nothing whole also
+    matches the items whose name starts with it.
+    """
     ids = exact.get(normalize(name)) or loose.get(base(name)) or []
+    want = normalize(name)
+    if not ids and len(want) >= 20:
+        ids = sorted({pk for short, pks in exact.items() if short.startswith(want) for pk in pks})
     return (ids[0] if len(ids) == 1 else None), len(ids)
