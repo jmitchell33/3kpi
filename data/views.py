@@ -260,14 +260,17 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
     serializer_class = serializers.SatchelSerializer
 
     # A post is the whole satchel as a list, one entry per component and quality.
-    # Each entry updates the matching row or makes a new one. If any entry is bad
-    # nothing is saved, and the reply says which entry and why
+    # Each entry updates the matching row or makes a new one. Things in the satchel
+    # that aren't crafting components (bars, vegetables and the like) are skipped
+    # and listed in the reply. Any other bad entry saves nothing, and the reply
+    # says which entry and why
     def create(self, request, *args, **kwargs):
         entries = request.data
         if not isinstance(entries, list):
             raise ValidationError({'detail': 'Expected a list of satchel entries.'})
 
         created = updated = 0
+        skipped = []
         with transaction.atomic():
             for n, entry in enumerate(entries, 1):
                 # scripts/3kpiConnector_crafting.py sends each entry as a JSON string
@@ -282,7 +285,9 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
                 name = str(entry.get('component', '')).lower()
                 component = models.Crafting_Component.objects.filter(component_name=name).first()
                 if component is None:
-                    raise ValidationError({'entry': n, 'detail': f"Unknown component '{name}'"})
+                    if name not in skipped:
+                        skipped.append(name)
+                    continue
 
                 data = {
                     'character': entry.get('character'),
@@ -304,4 +309,7 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
                 else:
                     updated += 1
 
-        return Response({'status': 'ok', 'created': created, 'updated': updated}, status=status.HTTP_200_OK)
+        body = {'status': 'ok', 'created': created, 'updated': updated}
+        if skipped:
+            body['skipped'] = skipped
+        return Response(body, status=status.HTTP_200_OK)

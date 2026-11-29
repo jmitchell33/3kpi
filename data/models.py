@@ -137,7 +137,7 @@ COMPONENT_CHOICES = (
     ('ebon shards', 'ebon shards'),
     ('essence of ascension', 'essence of ascension'),
     ('essence of blasting', 'essence of blasting'),
-    ('adamantim shards', 'adamantim shards'),
+    ('adamantium shards', 'adamantium shards'),
     ('core of air', 'core of air'),
     ('essence of damnation', 'essence of damnation'),
     ('pearl', 'pearl'),

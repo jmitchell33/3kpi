@@ -207,10 +207,21 @@ class SatchelTests(ApiTestBase):
         self.assertEqual((res.data['created'], res.data['updated']), (0, 1))
         self.assertEqual(models.Crafting_Satchel.objects.get(component__component_name='ruby').quantity, 7)
 
-    def test_unknown_component_saves_nothing(self):
-        # This used to return a 500, after saving the entries before the bad one
+    def test_things_that_arent_components_are_skipped(self):
+        # A satchel also holds bars, vegetables and tears. Those are listed, the rest is saved
         self.auth()
-        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 3), self.entry('unobtainium', 'good', 1)], format='json')
+        res = self.client.post('/api/satchel/', [
+            self.entry('ruby', 'good', 3), self.entry('Asparagus', 'good', 1),
+            self.entry('Chaostone Bar', 'legendary', 42), self.entry('asparagus', 'poor', 2),
+        ], format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['created'], 1)
+        self.assertEqual(res.data['skipped'], ['asparagus', 'chaostone bar'])
+        self.assertEqual(models.Crafting_Satchel.objects.count(), 1)
+
+    def test_a_bad_entry_saves_nothing(self):
+        self.auth()
+        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 3), self.entry('tigers eye', 'shiny', 1)], format='json')
         self.assertEqual(res.status_code, 400)
         self.assertEqual(str(res.data['entry']), '2')
         self.assertEqual(models.Crafting_Satchel.objects.count(), 0)
@@ -360,3 +371,13 @@ class SightingTests(ApiTestBase):
         self.post_from(1234)
         self.client.post('/api/monster/', {**self.mob, 'description': 'It is on fire.', 'roomID': 1234}, format='json')
         self.assertEqual(models.MonsterSighting.objects.filter(room=self.room).count(), 2)
+
+
+class AdamantiumTests(ApiTestBase):
+    def test_adamantium_shards_found_by_the_games_spelling(self):
+        models.Crafting_Component.objects.create(component_name='adamantium shards', min_level=55, max_level=65)
+        self.auth()
+        entry = json.dumps({'character': 'toren', 'component': 'Adamantium Shards', 'component_quality': 'good', 'quantity': 6})
+        res = self.client.post('/api/satchel/', [entry], format='json')
+        self.assertEqual((res.status_code, res.data['created']), (200, 1))
+        self.assertNotIn('skipped', res.data)
