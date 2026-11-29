@@ -24,6 +24,7 @@ ExecStart=/srv/3kpi/venv/bin/gunicorn db3k.wsgi:application \
     --bind unix:/run/3kpi/gunicorn.sock --umask 007 \
     --workers 2 --timeout 30 --max-requests 2000 --max-requests-jitter 200 \
     --limit-request-line 4094 --limit-request-fields 50 \
+    --no-control-socket \
     --access-logfile - --error-logfile -
 Restart=on-failure
 RestartSec=3
@@ -55,8 +56,10 @@ LockPersonality=true
 RemoveIPC=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 SystemCallArchitectures=native
+# The usual set for a service. A call outside it fails with "permission denied" and isn't
+# allowed to kill the process. (@privileged can't be blocked: gunicorn chowns its worker files)
 SystemCallFilter=@system-service
-SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target
