@@ -668,3 +668,27 @@ class ItemExamineLoreTests(ApiTestBase):
         models.CharacterEquipment.objects.create(character=c, position=1, slot='Wielded', item='The Rod of Lordly Might')
         p = self.client.get('/api/characters/byron/').data['profile']
         self.assertEqual(p['equipment'][0]['item_id'], res.data['id'])
+
+
+class LoreNoiseTests(ApiTestBase):
+    """Lines that arrive with the lore but aren't part of it (the prompt, a report) are left out."""
+
+    def test_report_after_the_enhancements_is_left_out(self):
+        from data import item_parse
+        lines = ['You carefully study *Helmet of Aeonos (transcendent) (worn on head)...',
+                 '--- *Helmet of Aeonos (transcendent) (worn on head) ---', 'Type:       helmet', 'Value:      worthless',
+                 '--- Quality ---', 'Armour Class breakdown (total: 100 / 100 slot max, 100%):', 'Edged     :  10',
+                 '--- Enhancements ---', 'Binding:      Binds to you.', 'Hit Bonus:    +50 to attack rolls.',
+                 'HP: 24756/7873 Energy: 350/350 G2L: 501024 T:10%', 'Damage Taken: 1,707,897,797', 'XP Gained:      588,633,391,104']
+        lore, fields = item_parse.parse_lore(lines)
+        self.assertEqual([k for k, v in lore['enhancements']], ['Binding', 'Hit Bonus'])
+        self.assertEqual((lore['type'], fields['edged']), ('helmet', 10))
+
+    def test_appraisal_line_is_not_a_special(self):
+        from data import item_parse
+        out = item_parse.parse_examine(['*Helmet of Aeonos (transcendent) (worn on head)', 'Forged from silver.',
+                                        'The helmet is in heightened condition.',
+                                        'You need your Appraisal skill raised to see more information.',
+                                        "It doesn't look too heavy."])
+        self.assertNotIn('specials', out)
+        self.assertEqual(out['short'], 'Helmet of Aeonos (transcendent)')

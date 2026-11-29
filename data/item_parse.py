@@ -19,15 +19,28 @@ SLOT_WORDS = {
     'shield': 'Shield', 'armour': 'Armour', 'armor': 'Armour', 'wand': 'Wand',
 }
 
-# Lines about this copy of the item and its owner, not the item itself
+# Lines about this copy of the item and its owner (or your skill), not the item itself
 PERSONAL = re.compile(r'(is fated to you\.$|^You are fully attuned|^You sense this item is not original|'
-                      r'^This item is bound to you\.$|^This looks like it will wear out|^This armor has: The mark of)')
+                      r'^This item is bound to you\.$|^This looks like it will wear out|^This armor has: The mark of|'
+                      r'^You need your Appraisal skill raised)')
 STATE = re.compile(r'\s*\(((?:worn|wielded|held|lit|unlit|equipped)[^()]*)\)$', re.I)
 CONDITION = re.compile(r'^(?:The|This) (.+?) (?:is|are) in (\w[\w-]*) condition\.$')
 RESIST_PART = re.compile(r'(-?\d+)\s+(edged|blunt|fire|ice|acid|electric(?:ity)?|mind|energy|poison|radiation)\b', re.I)
 WC_PART = re.compile(r'(-?\d+)\s*\((\w+)\)')
 LABEL = re.compile(r'^([A-Z][A-Za-z /\']*?):\s+(.+)$')
 INDENTED = re.compile(r'^([A-Za-z][A-Za-z /\']*?)\s*:\s*(.+)$')
+# Lore lines its values up: Type: and Value: at 12 characters, the enhancements at 14
+# ("Hit Bonus:    +50", "On Wield:     May ..."). A line laid out any other way (a prompt, a
+# report another script printed at that moment) isn't part of the lore
+LORE_LABEL = re.compile(r'^([A-Z][A-Za-z /\']*?:)(\s+)(\S.*)$')
+LORE_COLUMN = {'top': 12, 'enhancements': 14}
+
+
+def _lore_label(line, section):
+    m = LORE_LABEL.match(line)
+    if not m or len(m.group(1)) + len(m.group(2)) != LORE_COLUMN[section]:
+        return None
+    return m.group(1)[:-1].strip(), ' '.join(m.group(3).split())
 
 
 def item_name(line):
@@ -154,17 +167,21 @@ def parse_lore(lines):
         if section == 'legend':
             legend.append(line)
             continue
-        m = LABEL.match(line)
-        if section == 'top' and m and m.group(1) in ('Type', 'Value'):
-            lore[m.group(1).lower()] = ' '.join(m.group(2).split())
+        found = _lore_label(line, section) if section in LORE_COLUMN else None
+        if section == 'top' and found and found[0] in ('Type', 'Value'):
+            lore[found[0].lower()] = found[1]
         elif section == 'quality':
             m2 = INDENTED.match(line)
             if m2 and len(m2.group(1).split()) <= 2 and not line.endswith(':'):
                 lore['breakdown'].append([m2.group(1).strip(), ' '.join(m2.group(2).split())])
             else:
                 lore['quality'].append(line)
-        elif section in ('enhancements', 'top') and m:
-            lore['enhancements'].append([m.group(1).strip(), ' '.join(m.group(2).split())])
+        elif section == 'enhancements' and found:
+            lore['enhancements'].append(list(found))
+        elif section == 'enhancements':
+            # The enhancements are one unbroken run. The first line that isn't one (a prompt, say)
+            # ends them, and anything after is left out unless a new --- section --- starts
+            section = 'after'
     lore['legend'] = ' '.join(legend)
 
     fields = {}
