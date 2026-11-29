@@ -1,0 +1,11 @@
+# Runs 3kpi-backup.service once a day. Persistent: a run missed while the server was off happens at boot.
+[Unit]
+Description=Daily 3kpi database backup
+
+[Timer]
+OnCalendar=*-*-* 09:30:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

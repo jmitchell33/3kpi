@@ -1,3 +1,227 @@
-from django.test import TestCase
+import json
 
-# Create your tests here.
+from django.contrib.auth.models import User
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APITestCase
+
+from . import models
+
+
+class ApiTestBase(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('tintin')
+        self.token = Token.objects.create(user=self.user)
+        self.area = models.Area.objects.create(name='Mystic Forest', realm='Fantasy')
+        self.room = models.Room.objects.create(roomID=1234, parent_area=self.area, room_short='A clearing')
+
+    def auth(self):
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+
+
+class AuthTests(ApiTestBase):
+    def test_reads_are_public(self):
+        res = self.client.get('/api/area/')
+        self.assertEqual(res.status_code, 200)
+
+    def test_writes_need_a_token(self):
+        res = self.client.post('/api/area/', {'name': 'Nowhere'}, format='json')
+        self.assertEqual(res.status_code, 401)
+        self.assertFalse(models.Area.objects.filter(name='Nowhere').exists())
+
+    def test_bad_token_is_refused(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token not-a-real-token')
+        res = self.client.post('/api/area/', {'name': 'Nowhere'}, format='json')
+        self.assertEqual(res.status_code, 401)
+
+    def test_deletes_need_a_token(self):
+        res = self.client.delete(f'/api/area/{self.area.pk}/')
+        self.assertEqual(res.status_code, 401)
+        self.assertTrue(models.Area.objects.filter(pk=self.area.pk).exists())
+
+    def test_token_can_write(self):
+        self.auth()
+        res = self.client.post('/api/area/', {'name': 'Nowhere'}, format='json')
+        self.assertEqual(res.status_code, 201)
+
+    def test_token_cannot_change_or_delete(self):
+        # A 3kdb token can add records, but a leaked one can't edit or wipe them
+        self.auth()
+        res = self.client.patch(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        res = self.client.put(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        res = self.client.delete(f'/api/area/{self.area.pk}/')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(models.Area.objects.get(pk=self.area.pk).name, 'Mystic Forest')
+
+    def test_staff_can_change_and_delete(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.auth()
+        res = self.client.patch(f'/api/area/{self.area.pk}/', {'name': 'Renamed'}, format='json')
+        self.assertEqual(res.status_code, 200)
+        res = self.client.delete(f'/api/room/{self.room.pk}/')
+        self.assertEqual(res.status_code, 204)
+
+
+class PaginationTests(ApiTestBase):
+    def test_lists_are_paginated_and_capped(self):
+        models.Area.objects.bulk_create([models.Area(name=f'Area {n}') for n in range(120)])
+        res = self.client.get('/api/area/')
+        self.assertEqual(res.data['count'], 121)
+        self.assertEqual(len(res.data['results']), 100)
+        self.assertIsNotNone(res.data['next'])
+        res = self.client.get('/api/area/?page_size=100000')
+        self.assertEqual(len(res.data['results']), 121)
+        models.Area.objects.bulk_create([models.Area(name=f'More {n}') for n in range(500)])
+        res = self.client.get('/api/area/?page_size=100000')
+        self.assertEqual(len(res.data['results']), 500)
+
+
+class RoomTests(ApiTestBase):
+    def test_room_with_known_area(self):
+        self.auth()
+        res = self.client.post('/api/room/', {'roomID': 99, 'parent_area': 'Mystic Forest', 'room_short': 'A path'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(models.Room.objects.get(roomID=99).parent_area, self.area)
+        self.assertNotIn('warnings', res.data)
+
+    def test_room_with_unknown_area_is_saved_with_warning(self):
+        # This used to return a 500
+        self.auth()
+        res = self.client.post('/api/room/', {'roomID': 98, 'parent_area': 'Atlantis', 'room_short': 'Wet'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertIsNone(models.Room.objects.get(roomID=98).parent_area)
+        self.assertIn("No area named 'Atlantis'", res.data['warnings'])
+
+    def test_room_with_bad_vnum_is_a_400(self):
+        self.auth()
+        res = self.client.post('/api/room/', {'roomID': 'abc', 'room_short': 'Bad'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('roomID', res.data)
+
+
+class MonsterTests(ApiTestBase):
+    def test_monster_links_area_and_room(self):
+        self.auth()
+        res = self.client.post('/api/monster/', {
+            'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'Fire Elemental',
+            'size': '0', 'scaler': '0', 'notes': 'None', 'description': 'Hot.',
+        }, format='json')
+        self.assertEqual(res.status_code, 201)
+        mob = models.Monster.objects.get(pk=res.data['id'])
+        self.assertEqual(mob.parent_area, self.area)
+        self.assertEqual(mob.parent_room, self.room)
+
+    def test_monster_unknown_room_warns(self):
+        self.auth()
+        res = self.client.post('/api/monster/', {'roomID': 5, 'parent_area': 'Mystic Forest', 'short': 'Bat'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data['warnings'], ['No room with roomID 5'])
+
+    def test_monster_without_short_is_a_400(self):
+        self.auth()
+        res = self.client.post('/api/monster/', {'parent_area': 'Mystic Forest'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('short', res.data)
+
+
+class ItemTests(ApiTestBase):
+    def test_item_from_look(self):
+        # The fields jsonFormatItem sends, as strings the way TinTin writes them
+        self.auth()
+        mob = models.Monster.objects.create(short='Fire Elemental', parent_area=self.area)
+        res = self.client.post('/api/item/', {
+            'short': "Sword of 'Fire'", 'description': 'A "blazing" sword; hot.', 'type': 'w',
+            'weapon_type': 'sword', 'slot': 'Weapon', 'edged': '20', 'blunt': '0', 'fire': '30',
+            'smd': '0', 'block': '0', 'legendary': '1', 'standard_resist_range': '1',
+            'weight': 'It looks heavy.', 'bind_on_equip': '0', 'unbreakable': '1',
+            'classification': 'Legendary', 'level_required': '1', 'monster_short': 'Fire Elemental',
+            'parent_area': 'Mystic Forest', 'roomID': '1234',
+        }, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        item = models.Item.objects.get(pk=res.data['id'])
+        self.assertEqual(item.short, "Sword of 'Fire'")
+        self.assertEqual(item.description, 'A "blazing" sword; hot.')
+        self.assertEqual(item.fire, 30)
+        self.assertTrue(item.legendary)
+        self.assertTrue(item.unbreakable)
+        self.assertEqual(item.parent_monster, mob)
+        self.assertEqual(item.parent_room, self.room)
+
+    def test_item_bad_choice_is_a_400(self):
+        # This used to return a 421
+        self.auth()
+        res = self.client.post('/api/item/', {'short': 'Rock', 'slot': 'Tail'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('slot', res.data)
+
+
+class EternalTests(ApiTestBase):
+    def test_first_post_creates_then_updates(self):
+        self.auth()
+        res = self.client.post('/api/eternal_powers/', {'character': 'toren', 'heal': True}, format='json')
+        self.assertEqual(res.status_code, 201)
+        res = self.client.post('/api/eternal_powers/', {'character': 'toren', 'heal': False, 'fry': True}, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(models.Eternal_Powers.objects.filter(character='toren').count(), 1)
+        row = models.Eternal_Powers.objects.get(character='toren')
+        self.assertFalse(row.heal)
+        self.assertTrue(row.fry)
+
+    def test_missing_character_is_a_400(self):
+        self.auth()
+        res = self.client.post('/api/eternal_powers/', {'heal': True}, format='json')
+        self.assertEqual(res.status_code, 400)
+
+    def test_bad_cooldown_is_a_400(self):
+        self.auth()
+        res = self.client.post('/api/eternal_powers/', {'character': 'toren', 'cooldown_heal': 'soon'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('cooldown_heal', res.data)
+
+
+class SatchelTests(ApiTestBase):
+    def setUp(self):
+        super().setUp()
+        models.Crafting_Component.objects.create(component_name='ruby', min_level=1, max_level=10)
+        models.Crafting_Component.objects.create(component_name='tigers eye', min_level=1, max_level=10)
+
+    def entry(self, component, quality, qty):
+        # scripts/3kpiConnector_crafting.py sends each entry as a JSON string
+        return json.dumps({'character': 'toren', 'component': component, 'component_quality': quality, 'quantity': qty})
+
+    def test_creates_then_updates(self):
+        self.auth()
+        res = self.client.post('/api/satchel/', [self.entry('Ruby', 'good', 3), self.entry('tigers eye', 'poor', 1)], format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual((res.data['created'], res.data['updated']), (2, 0))
+        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 7)], format='json')
+        self.assertEqual((res.data['created'], res.data['updated']), (0, 1))
+        self.assertEqual(models.Crafting_Satchel.objects.get(component__component_name='ruby').quantity, 7)
+
+    def test_unknown_component_saves_nothing(self):
+        # This used to return a 500, after saving the entries before the bad one
+        self.auth()
+        res = self.client.post('/api/satchel/', [self.entry('ruby', 'good', 3), self.entry('unobtainium', 'good', 1)], format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(str(res.data['entry']), '2')
+        self.assertEqual(models.Crafting_Satchel.objects.count(), 0)
+
+    def test_dict_entries_work_too(self):
+        self.auth()
+        res = self.client.post('/api/satchel/', [{'character': 'toren', 'component': 'ruby', 'component_quality': 'good', 'quantity': 2}], format='json')
+        self.assertEqual(res.status_code, 200)
+
+    def test_not_a_list_is_a_400(self):
+        self.auth()
+        res = self.client.post('/api/satchel/', {'character': 'toren'}, format='json')
+        self.assertEqual(res.status_code, 400)
+
+
+class MonsterAttackTests(ApiTestBase):
+    def test_route_exists_and_saves(self):
+        self.auth()
+        mob = models.Monster.objects.create(short='Fire Elemental')
+        res = self.client.post('/api/monster_attack/', {'parent_monster': mob.pk, 'damage_type': 'fire', 'attack_type': 'Special'}, format='json')
+        self.assertEqual(res.status_code, 201)

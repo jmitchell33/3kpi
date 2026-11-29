@@ -1,0 +1,234 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface-alt: #21253a;
+  --border: #2e3250;
+  --text: #e2e8f0;
+  --text-muted: #7a85a3;
+  --accent: #6c8fff;
+  --unlocked: #22c55e;
+  --unlocked-bg: #052012;
+  --locked-bg: transparent;
+  --header-bg: #13162a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.app {
+  padding: 2rem;
+  max-width: 100%;
+}
+
+.app-header {
+  margin-bottom: 2rem;
+}
+
+.app-header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.app-header p {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: max-content;
+  background: var(--surface);
+}
+
+thead th {
+  background: var(--header-bg);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  text-align: center;
+}
+
+thead th.col-character {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--header-bg);
+  border-right: 1px solid var(--border);
+  min-width: 120px;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+
+tbody tr:last-child {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: var(--surface-alt);
+}
+
+tbody td {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+tbody td.col-character {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--text);
+  text-transform: capitalize;
+}
+
+tbody tr:hover td.col-character {
+  background: var(--surface-alt);
+}
+
+.power-unlocked {
+  color: var(--unlocked);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.power-locked {
+  color: var(--border);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.status-loading,
+.status-error {
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.status-error {
+  color: #f87171;
+}
+
+.count-badge {
+  display: inline-block;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+/* Toggle button */
+.toggle-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0 0.35rem 0 0;
+  line-height: 1;
+  transition: color 0.15s;
+}
+
+.toggle-btn:hover {
+  color: var(--accent);
+}
+
+.row-expanded td {
+  border-bottom: none;
+}
+
+/* Cooldown sub-row */
+.row-cooldown td {
+  background: #10132000;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+.row-cooldown .col-character {
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.td-cooldown {
+  text-align: center;
+}
+
+.cooldown-ready {
+  color: var(--unlocked);
+  font-size: 0.75rem;
+}
+
+.cooldown-active {
+  color: #f59e0b;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cooldown-na {
+  color: var(--border);
+  font-size: 0.75rem;
+}
+
+/* On-cooldown state in the main power row */
+.power-on-cooldown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+
+.cooldown-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.cooldown-timer {
+  color: #f59e0b;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

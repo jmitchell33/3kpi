@@ -1,204 +1,191 @@
-import copy, json
-from django.conf import settings
-from django.core.exceptions import ObjectDoesNotExist
+import json
 
-from rest_framework import status, mixins, viewsets
-from rest_framework.authentication import SessionAuthentication
+from django.db import transaction
+from rest_framework import status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from . import models, serializers
 
+
+def _payload(request):
+    """A plain, editable dict copy of a JSON object request body."""
+    if not isinstance(request.data, dict):
+        raise ValidationError({'detail': 'Expected a JSON object.'})
+    return dict(request.data.items())
+
+
+def _resolve_parents(data, room_field='parent_room', monster=False):
+    """Turn the names 3kdb sends into foreign keys.
+
+    3kdb doesn't know database ids, so it sends the area name in parent_area,
+    the map vnum in roomID and (for items) the monster short in monster_short.
+    A name that matches nothing leaves that parent empty and adds a warning to
+    the response, so the record is still saved.
+    """
+    warnings = []
+
+    name = data.get('parent_area')
+    data['parent_area'] = None
+    if name not in (None, ''):
+        area = models.Area.objects.filter(name=name).first()
+        if area:
+            data['parent_area'] = area.pk
+        else:
+            warnings.append(f"No area named '{name}'")
+
+    if room_field:
+        vnum = data.get('roomID')
+        data[room_field] = None
+        if vnum not in (None, ''):
+            try:
+                room = models.Room.objects.filter(roomID=int(vnum)).first()
+            except (TypeError, ValueError):
+                room = None
+                warnings.append(f"roomID '{vnum}' is not a number")
+            else:
+                if room:
+                    data[room_field] = room.pk
+                else:
+                    warnings.append(f"No room with roomID {vnum}")
+
+    if monster:
+        short = data.get('monster_short')
+        data['parent_monster'] = None
+        if short not in (None, ''):
+            mob = models.Monster.objects.filter(short=short).first()
+            if mob:
+                data['parent_monster'] = mob.pk
+            else:
+                warnings.append(f"No monster with short '{short}'")
+
+    return warnings
+
+
+def _result(instance, created, warnings=()):
+    """The short reply 3kdb shows or logs after a post."""
+    body = {'status': 'created' if created else 'updated', 'id': instance.pk}
+    if warnings:
+        body['warnings'] = list(warnings)
+    return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
 class EternalPowerDetail(viewsets.ModelViewSet):
     queryset = models.Eternal_Powers.objects.all()
-    serializer_class = serializers.EternalPowersSerializer 
+    serializer_class = serializers.EternalPowersSerializer
 
-    # We will attempt to update first, if the character/eternal doesn't exist we'll create it
+    # One row per character: a post updates that character's row, or makes it the first time
     def create(self, request, *args, **kwargs):
-        partial = True
-        character = request.data.get('character')
-        try:
-            instance = models.Eternal_Powers.objects.get(character=character)
-            serializer = self.get_serializer(instance, data=request.data, partial=partial)
-            serializer.is_valid(raise_exception=True)
-            self.perform_update(serializer)
+        data = _payload(request)
+        character = data.get('character')
+        if not character:
+            raise ValidationError({'character': ['This field is required.']})
+        instance = models.Eternal_Powers.objects.filter(character=character).first()
+        serializer = self.get_serializer(instance, data=data, partial=instance is not None)
+        serializer.is_valid(raise_exception=True)
+        saved = serializer.save()
+        return _result(saved, created=instance is None)
 
-            queryset = self.filter_queryset(self.get_queryset())
-            if queryset._prefetch_related_lookups:
-                # If 'prefetch_related' has been applied to a queryset, we need to
-                # forcibly invalidate the prefetch cache on the instance,
-                # and then re-prefetch related objects
-                instance._prefetched_objects_cache = {}
-                prefetch_related_objects([instance], *queryset._prefetch_related_lookups)
-
-            return Response(status=status.HTTP_200_OK)
-        except ObjectDoesNotExist:
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(status=status.HTTP_201_CREATED, headers=headers)
-        except:
-            emessage=serializer.errors
-            return Response({
-                'status': 'Bad request',
-                'message': emessage,
-            }, status=status.HTTP_400_BAD_REQUEST)
 
 class ItemDetail(viewsets.ModelViewSet):
     queryset = models.Item.objects.all()
     serializer_class = serializers.ItemSerializer
 
     def create(self, request, *args, **kwargs):
-        partial = True
-        new_data = copy.deepcopy(request.data)
-        try:
-            area_name = new_data.get('parent_area')
-            parent_area = models.Area.objects.filter(name=area_name).first()
-            new_data['parent_area'] = parent_area.pk
-        except:
-            new_data['parent_area'] = None
-        try:
-            room_vnum = new_data.get('roomID')
-            parent_room = models.Room.objects.filter(roomID=room_vnum).first()
-            new_data['parent_room'] = parent_room.pk
-        except:
-            new_data['parent_room'] = None
-        try:
-            parent_monster = new_data.get('monster_short')
-            parent_monster = models.Monster.objects.filter(short=parent_monster).first()
-            new_data['parent_monster'] = parent_monster.pk
-        except:
-            new_data['parent_monster'] = None
-        try:
-            serializer = self.get_serializer(data=new_data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(status=status.HTTP_201_CREATED, headers=headers)
-        except:
-            emessage=serializer.errors
-            return Response({
-                'status': 'Bad request',
-                'message': emessage,
-            }, status=status.HTTP_421_MISDIRECTED_REQUEST)
+        data = _payload(request)
+        warnings = _resolve_parents(data, monster=True)
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        return _result(serializer.save(), created=True, warnings=warnings)
+
 
 class MonsterDetail(viewsets.ModelViewSet):
     queryset = models.Monster.objects.all()
     serializer_class = serializers.MonsterSerializer
 
     def create(self, request, *args, **kwargs):
-        partial = True
-        new_data = copy.deepcopy(request.data)
-        try:
-            area_name = new_data.get('parent_area')
-            parent_area = models.Area.objects.filter(name=area_name).first()
-            new_data['parent_area'] = parent_area.pk
-        except:
-            new_data['parent_area'] = None
-        try:
-            room_vnum = new_data.get('roomID')
-            parent_room = models.Room.objects.filter(roomID=room_vnum).first()
-            new_data['parent_room'] = parent_room.pk
-        except:
-            new_data['parent_room'] = None
-        try:
-            serializer = self.get_serializer(data=new_data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(status=status.HTTP_201_CREATED, headers=headers)
-        except:
-            emessage=serializer.errors
-            return Response({
-                'status': 'Bad request',
-                'message': emessage,
-            }, status=status.HTTP_400_BAD_REQUEST)
+        data = _payload(request)
+        warnings = _resolve_parents(data)
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        return _result(serializer.save(), created=True, warnings=warnings)
+
 
 class AreaDetail(viewsets.ModelViewSet):
     queryset = models.Area.objects.all()
     serializer_class = serializers.AreaSerializer
+
 
 class RoomDetail(viewsets.ModelViewSet):
     queryset = models.Room.objects.all()
     serializer_class = serializers.RoomSerializer
 
     def create(self, request, *args, **kwargs):
-        partial = True
-        new_data = copy.deepcopy(request.data)
-        area_name = new_data.get('parent_area')
-        try:
-            parent_pk = models.Area.objects.filter(name=area_name).first().pk
-            new_data['parent_area'] = parent_pk
-            serializer = self.get_serializer(data=new_data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(status=status.HTTP_201_CREATED, headers=headers)
-        except ObjectDoesNotExist:
-            new_data['parent_area'] = None
-            serializer = self.get_serializer(data=new_data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(status=status.HTTP_201_CREATED, headers=headers)
-        except:
-            emessage=serializer.errors
-            return Response({
-                'status': 'Bad request',
-                'message': emessage,
-            }, status=status.HTTP_400_BAD_REQUEST)
+        data = _payload(request)
+        # roomID is the room's own field here, so only the area is looked up
+        warnings = _resolve_parents(data, room_field=None)
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        return _result(serializer.save(), created=True, warnings=warnings)
+
 
 class MonsterAttackDetail(viewsets.ModelViewSet):
     queryset = models.Monster_AttackType.objects.all()
     serializer_class = serializers.MonsterAttackSerializer
 
+
 class CraftingComponentDetail(viewsets.ReadOnlyModelViewSet):
     queryset = models.Crafting_Component.objects.all()
     serializer_class = serializers.CraftingComponentSerializer
 
+
 class CraftingSatchelDetail(viewsets.ModelViewSet):
     queryset = models.Crafting_Satchel.objects.all()
-    serializer_class = serializers.SatchelSerializer 
+    serializer_class = serializers.SatchelSerializer
 
-    # The data will arrive as a bulk object
+    # A post is the whole satchel as a list, one entry per component and quality.
+    # Each entry updates the matching row or makes a new one. If any entry is bad
+    # nothing is saved, and the reply says which entry and why
     def create(self, request, *args, **kwargs):
-        partial = True
-        new_data = copy.deepcopy(request.data)
-        new_data = new_data
-        # We will attempt to update first, if the character + component type + quantity doesn't exist we'll create it
-        print('data object is: ', new_data)
-        for item in new_data:
-            apiChunk = json.loads(item)
-            apiData = {}
-            apiData['character'] = apiChunk['character']
-            component_name = apiChunk['component'].lower()
-            component_pk = models.Crafting_Component.objects.get(component_name=component_name).pk
-            apiData['component'] = component_pk
-            apiData['component_quality'] = apiChunk['component_quality']
-            try:
-                instance = models.Crafting_Satchel.objects.get(character=apiData['character'], component=apiData['component'], component_quality=apiData['component_quality'])
-                serializer = self.get_serializer(instance, data=new_data, partial=partial)
-                serializer.is_valid(raise_exception=True)
-                self.perform_update(serializer)
+        entries = request.data
+        if not isinstance(entries, list):
+            raise ValidationError({'detail': 'Expected a list of satchel entries.'})
 
-                queryset = self.filter_queryset(self.get_queryset())
-                if queryset._prefetch_related_lookups:
-                    # If 'prefetch_related' has been applied to a queryset, we need to
-                    # forcibly invalidate the prefetch cache on the instance,
-                    # and then re-prefetch related objects
-                    instance._prefetched_objects_cache = {}
-                    prefetch_related_objects([instance], *queryset._prefetch_related_lookups)
-                return Response(status=status.HTTP_200_OK)
-            except ObjectDoesNotExist:
-                serializer = self.get_serializer(data=new_data)
-                serializer.is_valid(raise_exception=True)
-                self.perform_create(serializer)
-                headers = self.get_success_headers(serializer.data)
-                return Response(status=status.HTTP_201_CREATED, headers=headers)
-            except:
-                emessage=serializer.errors
-                return Response({
-                    'status': 'Bad request',
-                    'message': emessage,
-                }, status=status.HTTP_400_BAD_REQUEST)
-        
+        created = updated = 0
+        with transaction.atomic():
+            for n, entry in enumerate(entries, 1):
+                # scripts/3kpiConnector_crafting.py sends each entry as a JSON string
+                if isinstance(entry, str):
+                    try:
+                        entry = json.loads(entry)
+                    except json.JSONDecodeError:
+                        raise ValidationError({'entry': n, 'detail': 'Not valid JSON.'})
+                if not isinstance(entry, dict):
+                    raise ValidationError({'entry': n, 'detail': 'Expected an object.'})
+
+                name = str(entry.get('component', '')).lower()
+                component = models.Crafting_Component.objects.filter(component_name=name).first()
+                if component is None:
+                    raise ValidationError({'entry': n, 'detail': f"Unknown component '{name}'"})
+
+                data = {
+                    'character': entry.get('character'),
+                    'component': component.pk,
+                    'component_quality': entry.get('component_quality'),
+                    'quantity': entry.get('quantity'),
+                }
+                instance = models.Crafting_Satchel.objects.filter(
+                    character=data['character'],
+                    component=component,
+                    component_quality=data['component_quality'],
+                ).first()
+                serializer = self.get_serializer(instance, data=data, partial=instance is not None)
+                if not serializer.is_valid():
+                    raise ValidationError({'entry': n, 'errors': serializer.errors})
+                serializer.save()
+                if instance is None:
+                    created += 1
+                else:
+                    updated += 1
+
+        return Response({'status': 'ok', 'created': created, 'updated': updated}, status=status.HTTP_200_OK)

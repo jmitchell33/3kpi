@@ -29,13 +29,9 @@ class MonsterSerializer(serializers.ModelSerializer):
         fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler')
 
 class MonsterAttackSerializer(serializers.ModelSerializer):
-    parent_monster_name = serializers.PrimaryKeyRelatedField(
-        queryset=Monster.objects.all(), source='short', write_only=True
-    )
-
     class Meta:
         model = Monster_AttackType
-        fields = ('id', 'parent_monster', 'parent_monster_name', 'damage_type', 'attack_type')
+        fields = ('id', 'parent_monster', 'damage_type', 'attack_type')
 
 class CraftingComponentSerializer(serializers.ModelSerializer):
     class Meta:

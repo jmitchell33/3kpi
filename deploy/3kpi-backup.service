@@ -1,0 +1,21 @@
+# Nightly database backup, started by 3kpi-backup.timer. Installed to /etc/systemd/system by deploy.sh.
+# Keeps 14 days of dumps in /var/backups/3kpi (readable by postgres only).
+# Restore one with: sudo -u postgres pg_restore --clean --if-exists -d threekpi /var/backups/3kpi/<file>.dump
+[Unit]
+Description=3kpi database backup
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+UMask=0077
+# $$ and %% are how a unit file writes a literal $ and %. Written to .tmp first, so a failed dump never looks like a good one
+ExecStart=/bin/sh -c 'f=/var/backups/3kpi/threekpi-$$(date +%%Y%%m%%d-%%H%%M).dump; pg_dump -Fc threekpi > "$$f.tmp" && mv "$$f.tmp" "$$f"'
+ExecStartPost=/usr/bin/find /var/backups/3kpi -name 'threekpi-*.dump' -mtime +14 -delete
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/3kpi
+ProtectHome=true
+PrivateTmp=true
