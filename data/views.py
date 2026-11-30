@@ -6,6 +6,7 @@ from django.db.models import Count, F, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
@@ -320,13 +321,54 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
 
 
 class AreaDetail(viewsets.ModelViewSet):
-    queryset = models.Area.objects.all()
+    """Areas by name. ?search=words, ?mapped=1 for only those with rooms from the map."""
     serializer_class = serializers.AreaSerializer
+
+    def get_queryset(self):
+        areas = models.Area.objects.order_by('name')
+        for word in self.request.query_params.get('search', '').split():
+            areas = areas.filter(name__icontains=word)
+        if self.request.query_params.get('mapped'):
+            areas = areas.filter(room_count__gt=0)
+        return areas
+
+    @action(detail=True, methods=['get'])
+    def map(self, request, pk=None):
+        """Every room in the area and the exits from them, for drawing its map. Exits that leave
+        the area are marked out, so the map can show them."""
+        area = self.get_object()
+        rooms = list(area.area_rooms.filter(roomID__isnull=False).order_by('roomID')
+                     .values_list('roomID', 'room_short', 'room_flags', 'room_symbol', 'room_note', 'room_color'))
+        inside = {r[0] for r in rooms}
+        exits = (models.RoomExit.objects.filter(room__parent_area=area, room__roomID__isnull=False)
+                 .order_by('id').values_list('room__roomID', 'to_vnum', 'direction', 'name'))
+        return Response({
+            'area': serializers.AreaSerializer(area).data,
+            'rooms': [{'vnum': v, 'name': n, 'flags': f, 'symbol': s, 'note': note, 'color': c} for v, n, f, s, note, c in rooms],
+            'exits': [{'from': a, 'to': b, 'dir': d, 'name': name, 'out': b not in inside} for a, b, d, name in exits],
+        })
 
 
 class RoomDetail(viewsets.ModelViewSet):
-    queryset = models.Room.objects.all()
+    """Rooms. ?area=<id>, ?search=words in the name. /api/room/vnum/<vnum>/ is a room's page."""
     serializer_class = serializers.RoomSerializer
+
+    def get_queryset(self):
+        rooms = models.Room.objects.order_by('roomID')
+        params = self.request.query_params
+        if params.get('area', '').isdigit():
+            rooms = rooms.filter(parent_area_id=int(params['area']))
+        for word in params.get('search', '').split():
+            rooms = rooms.filter(room_short__icontains=word)
+        return rooms
+
+    @action(detail=False, methods=['get'], url_path=r'vnum/(?P<vnum>\d+)')
+    def vnum(self, request, vnum=None):
+        room = (models.Room.objects.select_related('parent_area')
+                .prefetch_related('exits__to_room__parent_area').filter(roomID=int(vnum)).first())
+        if room is None:
+            raise NotFound('No room with that vnum.')
+        return Response(serializers.RoomPageSerializer(room).data)
 
     # One record per roomID: posting a room that's already stored updates it
     def create(self, request, *args, **kwargs):

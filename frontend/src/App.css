@@ -586,3 +586,65 @@ tr.click-row { cursor: pointer; }
   .bench { grid-template-columns: 1fr; }
   .recipe-list { max-height: 40vh; }
 }
+
+/* ---------- Map browser ---------- */
+
+.map-page {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-rows: 64vh auto;
+  grid-template-areas: "areas view" "nav room";
+  gap: 0.75rem;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+.map-panel { background: #07080c; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.75rem; min-width: 0; }
+.map-panel-title { color: var(--room-title); font-weight: 700; }
+.map-areas { grid-area: areas; display: flex; flex-direction: column; gap: 0.5rem; border-color: #1f7a3a; min-height: 0; }
+.map-areas .search { min-width: 0; font-family: inherit; }
+.map-areas ul { list-style: none; overflow-y: auto; flex: 1; min-height: 0; }
+.map-areas li button {
+  width: 100%; display: flex; justify-content: space-between; gap: 0.5rem; background: none; border: 0;
+  color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; padding: 0.1rem 0.4rem; cursor: pointer;
+}
+.map-areas li button:hover { background: var(--surface-alt); }
+.map-area-count { color: var(--text-muted); font-size: 0.75rem; }
+.map-areas li button.map-area-picked { color: #f14c4c; }
+.map-areas li button.map-area-picked::before { content: '-> '; }
+.map-view { grid-area: view; display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; }
+.map-view-tools { display: flex; align-items: baseline; gap: 0.75rem; }
+.map-zoom { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.8rem; }
+.map-zoom button, .map-compass button, .map-updown button, .map-floors button {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+  font: inherit; cursor: pointer; padding: 0.15rem 0.5rem;
+}
+.map-zoom button:hover:not(:disabled), .map-compass button:hover:not(:disabled), .map-updown button:hover:not(:disabled), .map-floors button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.3; cursor: default; }
+.map-scroll { flex: 1; overflow: auto; min-height: 0; }
+.map-hint { padding: 2rem; }
+.map-svg { display: block; }
+.map-lines line { stroke: #9ca3af; stroke-width: 1.5; }
+.map-lines line.map-stub { stroke-dasharray: 3 3; opacity: 0.6; }
+.map-lines line.map-out { stroke: var(--exit); stroke-dasharray: 2 2; }
+.map-room { cursor: pointer; }
+.map-room rect { fill: #07080c; stroke: none; }
+.map-room text { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; fill: #d4d4d4; }
+.map-room .map-bracket { fill: #9ca3af; }
+.map-room:hover rect { fill: var(--surface-alt); }
+.map-here rect { fill: #10301b; stroke: #23d18b; stroke-width: 1.5; }
+.map-here text tspan:not(.map-bracket) { fill: #23d18b !important; font-weight: 700; }
+.map-room .map-updown-mark { font-size: 11px; fill: #f5c26b; }
+.map-nav { grid-area: nav; border-color: #d9661f; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; }
+.map-compass { display: grid; grid-template-columns: repeat(3, 3rem); gap: 0.3rem; }
+.map-compass-here { align-self: center; color: var(--text-muted); }
+.map-updown, .map-floors { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; align-items: center; }
+.map-floors button.map-floor-on { border-color: #23d18b; color: #23d18b; }
+.map-info { grid-area: room; border-color: #d9661f; display: flex; flex-direction: column; gap: 0.5rem; cursor: default; }
+.map-room-facts > div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem; }
+.map-room-facts dt { color: var(--text-muted); }
+.map-exit { background: none; border: 0; color: var(--exit); font: inherit; cursor: pointer; padding: 0; }
+.map-exit:hover { text-decoration: underline; }
+.map-room-desc { white-space: pre-wrap; line-height: 1.45; }
+
+@media (max-width: 800px) {
+  .map-page { grid-template-columns: 1fr; grid-template-rows: 30vh 55vh auto auto; grid-template-areas: "areas" "view" "nav" "room"; }
+}

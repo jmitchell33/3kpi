@@ -991,3 +991,39 @@ class BenchTests(ApiTestBase):
 
     def test_bad_quality(self):
         self.assertEqual(self.client.get(f'/api/bench/{self.recipe.id}/?quality=shiny').status_code, 400)
+
+
+class MapImportTests(ApiTestBase):
+    """3kdb's TinTin map file becomes rooms, exits and areas."""
+    MAP = [
+        'C 99999\n',
+        'R {1}{0}{<278>}{The Center of Town (n,e)}{<278>-+-<088>}{The center of Pinnacle. }{Pinnacle}{cot}{}{{mobs} {Cancer}}{1.000}{1}\n',
+        'E {2}{n}{n}{1}{0}{}{1.000}{}{0.00}\n',
+        'E {3}{e}{e}{2}{0}{}{1.000}{}{0.00}\n',
+        'R {2}{0}{}{-= Big Top =-}{ }{-=\\x7D Big Top \\x7B=- A circus. }{Pinnacle}{}{}{}{1.000}{1}\n',
+        'E {1}{s}{s}{4}{0}{}{1.000}{}{0.00}\n',
+        'R {3}{0}{}{A road}{ }{Dust. }{Elsewhere}{}{}{}{1.000}{1}\n',
+        'R {4}{0}{<118>}{}{ }{}{}{}{}{}{1.000}{}\n',
+    ]
+
+    def test_load(self):
+        from data import map_import
+        map_import.load(self.MAP, log=lambda *a: None)
+        self.assertEqual(models.Room.objects.exclude(roomID=1234).count(), 3)
+        cot = models.Room.objects.get(roomID=1)
+        self.assertEqual((cot.parent_area.name, cot.room_note, cot.room_symbol, cot.room_data, cot.room_exits),
+                         ('Pinnacle', 'cot', '-+-', '{mobs} {Cancer}', 'n,e'))
+        self.assertEqual(cot.room_color, '<278>')
+        self.assertEqual(models.Room.objects.get(roomID=2).room_long, '-=} Big Top {=- A circus.')
+        self.assertEqual(models.Area.objects.get(name='Pinnacle').room_count, 2)
+        page = self.client.get('/api/room/vnum/1/').data
+        self.assertEqual([(e['name'], e['to_vnum'], e['to_area']) for e in page['exits']],
+                         [('n', 2, 'Pinnacle'), ('e', 3, 'Elsewhere')])
+        area = models.Area.objects.get(name='Pinnacle')
+        m = self.client.get(f'/api/area/{area.id}/map/').data
+        self.assertEqual([r['vnum'] for r in m['rooms']], [1, 2])
+        self.assertEqual([(e['from'], e['to'], e['out']) for e in m['exits']], [(1, 2, False), (1, 3, True), (2, 1, False)])
+        # Loading again updates rather than adding
+        map_import.load(self.MAP, log=lambda *a: None)
+        self.assertEqual((models.Room.objects.exclude(roomID=1234).count(), models.RoomExit.objects.count()), (3, 3))
+        self.assertEqual(self.client.get('/api/room/vnum/99/').status_code, 404)

@@ -109,3 +109,29 @@ class CharacterSerializer(serializers.ModelSerializer):
     class Meta:
         model = Character
         exclude = ('id',)
+
+
+class RoomExitSerializer(serializers.ModelSerializer):
+    to_short = serializers.CharField(source='to_room.room_short', default=None, read_only=True)
+    to_area = serializers.CharField(source='to_room.parent_area.name', default=None, read_only=True)
+    to_area_id = serializers.IntegerField(source='to_room.parent_area_id', default=None, read_only=True)
+
+    class Meta:
+        model = RoomExit
+        fields = ('name', 'command', 'direction', 'to_vnum', 'to_short', 'to_area', 'to_area_id')
+
+
+class RoomPageSerializer(serializers.ModelSerializer):
+    """A room with its area, its exits and where they go, and the monsters seen in it."""
+    area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
+    exits = RoomExitSerializer(many=True, read_only=True)
+    monsters = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Room
+        fields = ('id', 'roomID', 'parent_area', 'area', 'room_short', 'room_long', 'room_note', 'room_data',
+                  'room_symbol', 'room_color', 'room_flags', 'exits', 'monsters')
+
+    def get_monsters(self, room):
+        return [{'id': s.monster_id, 'short': s.monster.short, 'times_seen': s.times_seen, 'most_at_once': s.most_at_once}
+                for s in room.monster_sightings.select_related('monster').order_by('-times_seen')]

@@ -27,6 +27,7 @@ export default function HomeRoom() {
         <Link to="/eternal" className="room-exit">eternal</Link>
         <Link to="/items" className="room-exit">items</Link>
         <Link to="/bench" className="room-exit">bench</Link>
+        <Link to="/map" className="room-exit">map</Link>
       </p>
 
       <div className="room-contents">

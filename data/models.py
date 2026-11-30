@@ -143,9 +143,33 @@ class Room(models.Model):
     room_short = models.CharField(max_length=255, blank=True)
     room_exits = models.CharField(max_length=255, blank=True)
     room_long = models.TextField(blank=True)
+    # From 3kdb's map (manage.py load_map): its note (cot, shop), data, symbol and TinTin's room flags
+    room_note = models.CharField(max_length=255, blank=True)
+    room_data = models.TextField(blank=True)
+    room_symbol = models.CharField(max_length=50, blank=True)
+    # TinTin's color for the room on the map, like <138> (bold yellow)
+    room_color = models.CharField(max_length=10, blank=True)
+    room_flags = models.IntegerField(default=0)
 
     def __str__(self):
         return self.room_short
+
+
+class RoomExit(models.Model):
+    """A way out of a room, from 3kdb's map. direction is TinTin's: n 1, e 2, s 4, w 8, u 16, d 32,
+    and the diagonals add up (ne 3). Exits like enter or pause game have none (0)."""
+    room = models.ForeignKey(Room, related_name='exits', on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+    command = models.CharField(max_length=255, blank=True)
+    to_vnum = models.IntegerField()
+    to_room = models.ForeignKey(Room, related_name='entrances', on_delete=models.SET_NULL, null=True, blank=True)
+    direction = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.room_id} {self.name} -> {self.to_vnum}'
 
 class Monster(models.Model):
     parent_area = models.ForeignKey(Area, related_name='area_monsters', on_delete=models.CASCADE, blank=True, null=True)
