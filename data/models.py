@@ -347,6 +347,8 @@ class Crafting_Satchel(models.Model):
 
 class Eternal_Powers(models.Model):
     character = models.CharField(max_length=255, blank=False)
+    # Each power's tier, energy and full cooldown: {"fry": {"tier": "6", "energy": "25", "cooldown": "1.2h"}}
+    details = models.JSONField(default=dict, blank=True)
     hmheal = models.BooleanField(default=False)
     destroy = models.BooleanField(default=False)
     divine_insight = models.BooleanField(default=False)

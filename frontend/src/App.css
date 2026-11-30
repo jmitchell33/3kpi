@@ -685,4 +685,6 @@ button:disabled { opacity: 0.3; cursor: default; }
 .preview-facts dd { overflow-wrap: anywhere; }
 .preview-desc { margin-top: 0.45rem; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.75rem; white-space: pre-wrap; color: var(--text); max-height: 8rem; overflow: hidden; }
 .preview-wrap { font-family: inherit; }
+.power-detail { display: flex; flex-direction: column; gap: 0.05rem; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.power-detail span:first-child { color: var(--text); font-weight: 600; }
 

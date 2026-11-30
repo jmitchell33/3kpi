@@ -58,16 +58,18 @@ function PowerCell({ row, power, now }) {
   return <span className="power-locked">·</span>
 }
 
-function CooldownCell({ row, power }) {
-  const cooldownKey = `cooldown_${power}`
-  const onCooldown = getRemainingMs(row[cooldownKey]) > 0
-  const unlocked = row[power]
-
-  if (onCooldown) {
-    return <span className="cooldown-active">{formatDuration(getRemainingMs(row[cooldownKey]))}</span>
-  }
-  if (unlocked) return <span className="cooldown-ready">Ready</span>
-  return <span className="cooldown-na">—</span>
+// What the row doesn't show: the power's tier, its energy cost and how long its cooldown is
+function DetailCell({ row, power }) {
+  const d = row.details?.[power]
+  if (!d) return <span className="cooldown-na">—</span>
+  if (!d.tier || d.tier === '0') return <span className="cooldown-na">not learned</span>
+  return (
+    <span className="power-detail">
+      <span>Tier {d.tier}</span>
+      {d.energy && <span>{d.energy} nrg</span>}
+      {d.cooldown && <span>{d.cooldown} cd</span>}
+    </span>
+  )
 }
 
 export default function EternalPowersTable() {
@@ -129,7 +131,7 @@ export default function EternalPowersTable() {
                     <button
                       className="toggle-btn"
                       onClick={() => toggleExpanded(row.id)}
-                      title={isExpanded ? 'Hide cooldowns' : 'Show cooldowns'}
+                      title={isExpanded ? 'Hide tiers' : 'Show tiers, energy and full cooldowns'}
                     >
                       {isExpanded ? '▾' : '▸'}
                     </button>
@@ -144,10 +146,12 @@ export default function EternalPowersTable() {
 
                 {isExpanded && (
                   <tr key={`${row.id}-cooldowns`} className="row-cooldown">
-                    <td className="col-character col-cooldown-label">Cooldowns</td>
+                    <td className="col-character col-cooldown-label">
+                      {row.details && Object.keys(row.details).length ? 'Tier · energy · cooldown' : 'Post again for tiers'}
+                    </td>
                     {POWERS.map(p => (
                       <td key={p} className="td-cooldown">
-                        <CooldownCell row={row} power={p} />
+                        <DetailCell row={row} power={p} />
                       </td>
                     ))}
                   </tr>
