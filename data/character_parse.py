@@ -207,7 +207,7 @@ SCREEN = re.compile(r'^~S(\w+)~$')
 # The hp bar the game prints after each command: HP:1182/1182 ... and, for some guilds, more lines
 # of Key: bits under it, the colon right after the word (GL:11.29 Brood:0, Bst: 4 SH: Off). Screens show none of it
 HPBAR = re.compile(r'^\s*HP:\s*\d+/\d+')
-PACKED = re.compile(r'[A-Za-z]{2,}:\S')
+PACKED = re.compile(r'(?<![A-Za-z])[A-Za-z]{2,}:')
 
 
 def strip_hpbar(lines):
