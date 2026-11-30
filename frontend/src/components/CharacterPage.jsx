@@ -30,7 +30,7 @@ function sectionsFor(data) {
       }))
       : [{ id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
         render: () => (p ? <GuildScore profile={p} /> : noProfile) }]),
-    { id: 'mskills', label: 'Minor skills', empty: !p?.mskills_updated,
+    { id: 'mskills', label: 'Mud skills', empty: !p?.mskills_updated,
       count: p?.mskills?.points_total != null ? `${p.mskills.points_left} left` : null,
       render: () => (p ? <Mskills profile={p} /> : noProfile) },
     { id: 'equipment', label: 'Equipment', count: p?.equipment.length, empty: !p?.equipment.length,
