@@ -6,6 +6,8 @@ import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
 
 const ETERNAL_SCREENS = ['ehp', 'egs', 'etrain']
+// Screens shown with score and stats, not as guild sections of their own
+const SCORE_SCREENS = ['craft', 'profs']
 
 function Empty({ children }) {
   return <p className="room-empty">{children}</p>
@@ -26,7 +28,7 @@ function sectionsFor(data) {
       render: () => (p ? <ScoreAndStats profile={p} /> : noProfile) },
     // Each guild screen (gs, gs2 ...) is a section of its own. Posted before screens were kept apart: one Guild section
     ...(p?.guild_score?.screens?.length
-      ? p.guild_score.screens.filter(screen => !ETERNAL_SCREENS.includes(screen.name)).map(screen => ({
+      ? p.guild_score.screens.filter(screen => !ETERNAL_SCREENS.includes(screen.name) && !SCORE_SCREENS.includes(screen.name)).map(screen => ({
         id: `guild-${screen.name}`, label: guildScreenLabel(screen.name),
         render: () => <GuildScreen profile={p} screen={screen} />,
       }))

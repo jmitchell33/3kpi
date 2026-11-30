@@ -84,6 +84,15 @@ export function ScoreAndStats({ profile }) {
           </table>
         ) : <p className="room-empty">No stats posted yet.</p>}
       </div>
+      {[['craft', 'Crafting'], ['profs', 'Professions']].map(([name, label]) => {
+        const screen = profile.guild_score?.screens?.find(s => s.name === name)
+        return screen ? (
+          <div key={name}>
+            <h3 className="sub-title">{label} <Updated at={profile.guild_score_updated} /></h3>
+            <pre className="item-desc guild-score-lines">{screen.lines.join('\n')}</pre>
+          </div>
+        ) : null
+      })}
     </div>
   )
 }
