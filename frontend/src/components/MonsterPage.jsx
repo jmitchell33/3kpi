@@ -56,6 +56,8 @@ export default function MonsterPage({ id }) {
         ) : <p className="room-empty">Not lored yet. A bard's apiPostMonster or apiAuto adds it.</p>}
       </section>
 
+      <ThoughtWave ev={mob.evaluation} />
+
       <section className="section">
         <h2 className="section-title">Seen in</h2>
         {mob.sightings?.length ? (
@@ -84,5 +86,49 @@ export default function MonsterPage({ id }) {
         </section>
       )}
     </div>
+  )
+}
+
+const DAMAGE_TYPES = ['Edged', 'Blunt', 'Fire', 'Ice', 'Acid', 'Electric', 'Mind', 'Energy', 'Poison', 'Radiation']
+
+// A bard's thought wave: how it fights, how tough it is, and its armour out of 10 for each damage type.
+// Where waves have differed, the armour shows its range (6–7)
+function ThoughtWave({ ev }) {
+  if (!ev || !ev.waves) {
+    return (
+      <section className="section">
+        <h2 className="section-title">Thought Wave</h2>
+        <p className="room-empty">No thought wave yet. A bard's thought wave on it adds one.</p>
+      </section>
+    )
+  }
+  const seen = ev.ac_seen || {}
+  const armour = kind => {
+    const v = seen[kind] || (ev.ac?.[kind] != null ? [ev.ac[kind]] : [])
+    if (!v.length) return null
+    return v.length > 1 ? `${Math.min(...v)}–${Math.max(...v)}` : `${v[0]}`
+  }
+  return (
+    <section className="section">
+      <h2 className="section-title">Thought Wave</h2>
+      {(ev.offense_seen || ev.offense || []).length > 0 && (
+        <ul className="plain-list">{(ev.offense_seen || ev.offense).map(l => <li key={l}>{l}</li>)}</ul>
+      )}
+      {ev.withstand && <p className="section-note">{ev.withstand.charAt(0).toUpperCase() + ev.withstand.slice(1)}.</p>}
+      <h3 className="sub-title">Armour, out of 10</h3>
+      <dl className="facts">
+        {DAMAGE_TYPES.filter(k => armour(k) != null).map(k => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className={k === ev.best ? 'bonus-up' : k === ev.weakest ? 'bonus-down' : ''}>{armour(k)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="section-note">
+        {ev.best && <>Best defended against <span className="bonus-up">{ev.best}</span>. </>}
+        {ev.weakest && <>Most susceptible to <span className="bonus-down">{ev.weakest}</span>. </>}
+        {ev.waves > 1 && `From ${ev.waves} thought waves.`}
+      </p>
+    </section>
   )
 }

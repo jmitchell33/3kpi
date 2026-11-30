@@ -86,7 +86,8 @@ class MonsterDetailSerializer(MonsterSerializer):
     carries = serializers.SerializerMethodField()
 
     class Meta(MonsterSerializer.Meta):
-        fields = MonsterSerializer.Meta.fields + ('area', 'lore', 'lore_updated', 'sightings', 'carries')
+        fields = MonsterSerializer.Meta.fields + ('area', 'lore', 'lore_updated', 'evaluation', 'evaluation_updated',
+                                                  'sightings', 'carries')
 
     def get_carries(self, mob):
         seen = {}

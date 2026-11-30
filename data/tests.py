@@ -1236,3 +1236,28 @@ class MonsterLoreSeenTests(ApiTestBase):
         self.assertEqual(lore['lored'], 2)
         self.assertNotIn('fighting', lore['seen'])
 
+
+class ThoughtWaveTests(ApiTestBase):
+    LINES = ['This None has God-Like knowledge and power.', 'This None attacks with Immortal accuracy and power.',
+             'This None is most destructive in Edged damage.', 'This None will anticipate every blow.',
+             'This None can withstand the Fury of the Gods.', 'This None is best defended against Blunt.',
+             'This None is most susceptible to Mind.']
+
+    def post(self, edged):
+        self.auth()
+        ac = {'tw_ac_Edged': edged, 'tw_ac_Blunt': 7, 'tw_ac_Mind': 5}
+        return self.client.post('/api/monster/', {'parent_area': 'Mystic Forest', 'short': 'A fat turkey', **ac,
+                                                  **{f'tw_{n}': l for n, l in enumerate(self.LINES, 1)}}, format='json')
+
+    def test_kept_on_the_monster(self):
+        self.assertEqual(self.post(7).status_code, 404)
+        mob = models.Monster.objects.create(short='A fat turkey', parent_area=self.area, description='Fat.')
+        self.post(7)
+        self.post(8)
+        ev = models.Monster.objects.get(pk=mob.pk).evaluation
+        self.assertEqual((ev['best'], ev['weakest'], ev['withstand']), ('Blunt', 'Mind', 'can withstand the Fury of the Gods'))
+        self.assertEqual(ev['offense'][0], 'has God-Like knowledge and power')
+        self.assertEqual((ev['ac']['Edged'], ev['ac_seen']['Edged'], ev['waves']), (8, [7, 8], 2))
+        self.assertEqual(models.Monster.objects.count(), 1)
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+

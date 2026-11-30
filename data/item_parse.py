@@ -387,3 +387,53 @@ def _lore_pairs(lore):
     for label, value in lore.get('enhancements', []):
         yield 'enh:' + label, value
 
+
+DAMAGE_TYPES = ('Edged', 'Blunt', 'Fire', 'Ice', 'Acid', 'Electric', 'Mind', 'Energy', 'Poison', 'Radiation')
+TW_THIS = re.compile(r'^This (?:\S+ )?(?:has|attacks|is|will|can)\b')
+
+
+def parse_thought_wave(lines, ac):
+    """A bard's thought wave of a monster. lines are its evaluation lines (This None has God-Like
+    knowledge and power. ... This None is most susceptible to Mind.), ac the armour out of 10 for
+    each damage type, as 3kdb's bard eval worked them out from the defensive lines."""
+    out = {'offense': [], 'ac': {}}
+    for raw in lines:
+        line = ' '.join(str(raw).split())
+        m = re.match(r'^This \S+ (.*?)\.?$', line)
+        if not m:
+            continue
+        said = m.group(1)
+        best = re.match(r'is best defended against (\w+)', said)
+        weak = re.match(r'is most susceptible to (\w+)', said)
+        if best:
+            out['best'] = best.group(1)
+        elif weak:
+            out['weakest'] = weak.group(1)
+        elif said.startswith('can withstand'):
+            out['withstand'] = said
+        else:
+            out['offense'].append(said)
+    for kind in DAMAGE_TYPES:
+        try:
+            value = int(str(ac.get(kind, '')).strip())
+        except ValueError:
+            continue
+        if 0 < value <= 10:
+            out['ac'][kind] = value
+    return out
+
+
+def merge_thought_wave(old, new):
+    """The new thought wave, keeping every armour value and offensive line seen across waves."""
+    old = old or {}
+    seen = {k: list(v) for k, v in old.get('ac_seen', {}).items()}
+    for kind, value in new.get('ac', {}).items():
+        seen.setdefault(kind, [])
+        if value not in seen[kind]:
+            seen[kind].append(value)
+    merged = dict(new)
+    merged['ac_seen'] = {k: sorted(v) for k, v in seen.items()}
+    merged['offense_seen'] = list(dict.fromkeys(old.get('offense_seen', []) + new.get('offense', [])))
+    merged['waves'] = old.get('waves', 0) + 1
+    return merged
+

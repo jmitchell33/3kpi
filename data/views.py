@@ -386,6 +386,11 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     # Each post from a room is a sighting there. copies is how many of it the room had
     def create(self, request, *args, **kwargs):
         data = _payload(request)
+        # A bard's thought wave (tw_1 ... and tw_ac_Edged ...): it goes on the monster already stored
+        # under that name in that area, and isn't a sighting
+        tw_lines = character_parse.numbered(data, 'tw')
+        if tw_lines:
+            return self._thought_wave(data, tw_lines)
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
@@ -398,6 +403,18 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             mob.save(update_fields=['lore', 'lore_updated'])
         _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
+
+    def _thought_wave(self, data, tw_lines):
+        mobs = models.Monster.objects.filter(short=str(data.get('short', '')).strip()).order_by('-id')
+        in_area = mobs.filter(parent_area__name=data.get('parent_area')) if data.get('parent_area') else mobs.none()
+        mob = in_area.first() or mobs.first()
+        if mob is None:
+            raise NotFound(f"No monster named '{data.get('short')}' to put the thought wave on. Post the monster first.")
+        ac = {kind: data.get(f'tw_ac_{kind}') for kind in item_parse.DAMAGE_TYPES}
+        mob.evaluation = item_parse.merge_thought_wave(mob.evaluation, item_parse.parse_thought_wave(tw_lines, ac))
+        mob.evaluation_updated = timezone.now()
+        mob.save(update_fields=['evaluation', 'evaluation_updated'])
+        return _result(mob, created=False)
 
 
 class AreaDetail(viewsets.ModelViewSet):
