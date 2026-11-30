@@ -89,10 +89,10 @@ export default function BenchPage() {
           {recipes && !kind && <p className="room-empty">Pick Gems or Blacksmith to see what you can craft.</p>}
           {recipes && kind && (
             <>
-              <div className="table-tools">
+              <div className="table-tools bench-search">
                 <input className="search" type="search" placeholder={kind === 'gem' ? 'Gem, effect or ingredient' : 'Item or ingredient'}
                   value={search} onChange={e => setSearch(e.target.value)} aria-label="Search recipes" />
-                <input className="search bench-level" type="number" min="1" max="200" placeholder="Level"
+                <input className="search bench-level" type="number" min="1" max="100" placeholder="Lvl"
                   value={level} onChange={e => setLevel(e.target.value)} aria-label="Only recipes for this crafting level" />
               </div>
               {kind === 'gem' && (

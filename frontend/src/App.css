@@ -662,7 +662,9 @@ button:disabled { opacity: 0.3; cursor: default; }
 .bench-kind { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; }
 .bench-kind:hover { border-color: var(--accent); }
 .bench-kind-on { border-color: var(--accent); background: #1c2550; color: var(--player); }
-.bench-level { min-width: 0; width: 5.5rem; flex: none; }
+.bench-search { flex-wrap: nowrap; gap: 0.4rem; }
+.bench-search .search[type=search] { flex: 1; min-width: 0; }
+.bench-level { min-width: 0; width: 3.6rem; flex: none; padding-left: 0.4rem; padding-right: 0.2rem; }
 .bench-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: -0.25rem 0 0.6rem; }
 .bench-tag { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.8rem; cursor: pointer; user-select: none; }
 .bench-tag input { margin: 0; }
