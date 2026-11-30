@@ -22,7 +22,7 @@ export default function MonsterPage({ id }) {
 
   return (
     <div className="page">
-      <Link to="/map" className="back-link">← the map</Link>
+      <Link to="/monsters" className="back-link">← all monsters</Link>
       <h1 className="page-title">{mob.short}</h1>
       <p className="section-note">
         {mob.area || 'Area unknown'} · seen {mob.times_seen}× in {mob.rooms_seen} room{mob.rooms_seen === 1 ? '' : 's'}

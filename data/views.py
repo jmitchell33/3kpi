@@ -360,10 +360,15 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     # Every monster comes with how many rooms it's been seen in and how many times in all.
     # One monster (/api/monster/<id>/) also lists those rooms
     def get_queryset(self):
-        mobs = models.Monster.objects.annotate(
+        mobs = models.Monster.objects.select_related('parent_area').annotate(
             rooms_seen=Count('sightings', distinct=True),
             times_seen=Coalesce(Sum('sightings__times_seen'), 0),
         ).order_by('id')
+        # ?search=words in the name, ?area=<id>
+        for word in self.request.query_params.get('search', '').split():
+            mobs = mobs.filter(short__icontains=word)
+        if self.request.query_params.get('area', '').isdigit():
+            mobs = mobs.filter(parent_area_id=int(self.request.query_params['area']))
         if self.action == 'retrieve':
             mobs = mobs.prefetch_related('sightings__room__parent_area')
         return mobs

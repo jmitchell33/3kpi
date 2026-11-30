@@ -1199,3 +1199,10 @@ class SightingCountTests(ApiTestBase):
         seen = models.ItemSighting.objects.get()
         self.assertEqual((seen.name, seen.times_seen), ('A Nasty Turkey Waddle', 2))
 
+
+class MonsterListTests(ApiTestBase):
+    def test_list_has_area_and_threat(self):
+        models.Monster.objects.create(short='A fat turkey', parent_area=self.area, lore={'threat': 'trivial'})
+        res = self.client.get(f'/api/monster/?search=fat&area={self.area.id}').data['results']
+        self.assertEqual([(m['short'], m['area_name'], m['threat']) for m in res], [('A fat turkey', 'Mystic Forest', 'trivial')])
+

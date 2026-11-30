@@ -66,11 +66,16 @@ class MonsterSerializer(serializers.ModelSerializer):
     # How widely it's been seen: the number of rooms, and the sightings across all of them
     rooms_seen = serializers.IntegerField(read_only=True)
     times_seen = serializers.IntegerField(read_only=True)
+    area_name = serializers.CharField(source='parent_area.name', default=None, read_only=True)
+    threat = serializers.SerializerMethodField()
 
     class Meta:
         model = Monster
         fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler',
-                  'rooms_seen', 'times_seen')
+                  'rooms_seen', 'times_seen', 'area_name', 'threat')
+
+    def get_threat(self, mob):
+        return (mob.lore or {}).get('threat')
 
 
 class MonsterDetailSerializer(MonsterSerializer):

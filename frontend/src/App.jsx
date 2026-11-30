@@ -9,6 +9,7 @@ import ItemsPage from './components/ItemsPage'
 import BenchPage from './components/BenchPage'
 import MapPage from './components/MapPage'
 import MonsterPage from './components/MonsterPage'
+import MonstersPage from './components/MonstersPage'
 
 function Page({ path }) {
   const pathname = path.split('?')[0]
@@ -22,6 +23,7 @@ function Page({ path }) {
   if (pathname === '/items') return <ItemsPage />
   if (pathname === '/bench') return <BenchPage />
   if (pathname === '/map') return <MapPage path={path} />
+  if (pathname === '/monsters') return <MonstersPage />
 
   const character = match('/character/:name', path)
   if (character) return <CharacterPage name={character.name} />
