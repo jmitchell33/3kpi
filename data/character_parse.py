@@ -179,6 +179,7 @@ def parse_mskills(lines):
     """The mskills tree from its lines (indents kept). Each level is indented two more
     spaces: a line with no numbers is a group, one with have/max is a skill under the
     groups above it."""
+    lines = strip_hpbar(lines)
     out = {'lines': [l.rstrip() for l in lines], 'skills': []}
     groups = []  # (indent, name)
     for line in lines:
@@ -203,12 +204,31 @@ def parse_mskills(lines):
 SCREEN = re.compile(r'^~S(\w+)~$')
 
 
+# The hp bar the game prints after each command: HP:1182/1182 ... and, for some guilds, more lines
+# of Key: bits under it, the colon right after the word (GL:11.29 Brood:0, Bst: 4 SH: Off). Screens show none of it
+HPBAR = re.compile(r'^\s*HP:\s*\d+/\d+')
+PACKED = re.compile(r'[A-Za-z]{2,}:\S')
+
+
+def strip_hpbar(lines):
+    out, in_bar = [], False
+    for line in lines:
+        if HPBAR.match(line):
+            in_bar = True
+            continue
+        if in_bar and len(PACKED.findall(line)) >= 2:
+            continue
+        in_bar = False
+        out.append(line)
+    return out
+
+
 def guild_screens(lines):
     """The guild score lines split into screens at 3kdb's ~Sgs2~ lines:
     [{'name': 'gs', 'lines': [...]}, {'name': 'gs2', ...}]. Lines from before those
     markers (an older 3kdb) are one screen named gs."""
     screens = []
-    for line in lines:
+    for line in strip_hpbar(lines):
         m = SCREEN.match(line.strip())
         if m:
             screens.append({'name': m.group(1), 'lines': []})

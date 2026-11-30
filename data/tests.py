@@ -1120,3 +1120,15 @@ class GuildScreensTests(ApiTestBase):
                                {'name': 'gs2', 'lines': ['Best Kill : x']}])
         self.assertEqual(character_parse.guild_screens(['--=--=', '-= Bard =-'])[0]['name'], 'gs')
 
+
+class HpBarTests(ApiTestBase):
+    def test_sii_bar_is_left_out(self):
+        from data import character_parse
+        out = character_parse.guild_screens([
+            '~Sgs~', 'Host form      : Human            Millendium     : None',
+            'HP:1182/1182 0.00 (Off) SP:862/862 FO:711/711 ', 'GL:11.29 Brood:0 CON:8559/8559 0',
+            'Bst: 4 (.) SH: Off BR: 3 Roots: 3 PE: 2 EN:None', '~Sgs2~', 'Current form : Human',
+            'HP: 10703/10652  Energy: 285/285  G2L: 131063  '])
+        self.assertEqual(out, [{'name': 'gs', 'lines': ['Host form      : Human            Millendium     : None']},
+                               {'name': 'gs2', 'lines': ['Current form : Human']}])
+
