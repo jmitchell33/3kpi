@@ -214,9 +214,14 @@ PACKED = re.compile(r'(?<![A-Za-z])[A-Za-z]{2,}:')
 NOISE = re.compile(r"^(You are already full of life\.|You are full of spiritual energy\.|The computer chirps '.*')\s*$")
 
 
+# The game's pager prompt, in front of the line that comes after it: More: 0-19(82) : [q,b,<cr>]     Spirituality
+PAGER = re.compile(r'^More: [^\]]*\] ?')
+
+
 def strip_hpbar(lines):
     out, in_bar = [], False
     for line in lines:
+        line = PAGER.sub('', line)
         if NOISE.match(line.strip()):
             continue
         if HPBAR.match(line):

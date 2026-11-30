@@ -1140,3 +1140,16 @@ class NoiseTests(ApiTestBase):
                                              'You are full of spiritual energy.', "The computer chirps 'Weapons.... online'   "])
         self.assertEqual(out, [{'name': 'gs', 'lines': ['Piety: (100%)']}])
 
+
+class PagerTests(ApiTestBase):
+    def test_more_prompt_taken_off(self):
+        from data import character_parse
+        out = character_parse.parse_mskills([
+            '  Adventuring       : ', '    Sharpness         : 0/3',
+            'More: 0-19(82) : [q,b,<cr>]     Spirituality      : 0/3',
+            '  Combat            : ', '    Proficiency       : ',
+            'More: 20-39(82) [q,b,<cr>]       Critical hit      : 0/5'])
+        self.assertEqual([s['path'] for s in out['skills']],
+                         ['Adventuring/Sharpness', 'Adventuring/Spirituality', 'Combat/Proficiency/Critical hit'])
+        self.assertEqual(out['lines'][2], '    Spirituality      : 0/3')
+
