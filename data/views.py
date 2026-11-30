@@ -115,6 +115,7 @@ def _save_or_merge(serializer, model):
 
 
 # What 3kdb sends for an item it only saw the name of, see jsonFormatRoomItem and jsonFormatMobItem
+TALKS_TO_YOU = re.compile(r'(?<![a-z])(you|your|yours)(?![a-z])', re.IGNORECASE)
 ITEM_COUNT = re.compile(r'\s*[{\[]\d+[}\]]$')
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
@@ -138,6 +139,9 @@ def _item_sighting(data):
     name = ' '.join(str(data.get('short') or '').split())
     # A count the room shows after the name (A Nasty Turkey Waddle {2}) isn't part of it
     name = ITEM_COUNT.sub('', name)
+    # A line talking to you (The HolyScythe cools slightly in your grip.) that landed among what a monster carries
+    if TALKS_TO_YOU.search(name):
+        return Response({'status': 'ignored', 'detail': 'Not an item: it talks to you.'}, status=status.HTTP_200_OK)
     if not name or not data.get('parent_room'):
         raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
     key = item_match.normalize(name)

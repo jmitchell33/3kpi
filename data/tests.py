@@ -1206,3 +1206,12 @@ class MonsterListTests(ApiTestBase):
         res = self.client.get(f'/api/monster/?search=fat&area={self.area.id}').data['results']
         self.assertEqual([(m['short'], m['area_name'], m['threat']) for m in res], [('A fat turkey', 'Mystic Forest', 'trivial')])
 
+
+class TalksToYouTests(ApiTestBase):
+    def test_not_an_item(self):
+        self.auth()
+        res = self.client.post('/api/item/', {'roomID': '1234', 'short': 'The HolyScythe cools slightly in your grip.',
+                                              'monster_short': 'x'}, format='json')
+        self.assertEqual(res.data['status'], 'ignored')
+        self.assertEqual(models.ItemSighting.objects.count(), 0)
+
