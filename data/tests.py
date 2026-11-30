@@ -1215,3 +1215,24 @@ class TalksToYouTests(ApiTestBase):
         self.assertEqual(res.data['status'], 'ignored')
         self.assertEqual(models.ItemSighting.objects.count(), 0)
 
+
+class MonsterLoreSeenTests(ApiTestBase):
+    def post(self, damage, aggressive=False):
+        self.auth()
+        lines = ['--- A fat turkey ---', 'Race:       None', 'Threat:     trivial', 'Fighting:   Cable']
+        if aggressive:
+            lines.append('Aggressive: attacks on sight')
+        lines += ['--- Enhancements ---', f'Damage:       {damage}']
+        return self.client.post('/api/monster/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A fat turkey',
+                                                  'description': 'Fat.', **{f'lore_{n}': l for n, l in enumerate(lines, 1)}},
+                                format='json')
+
+    def test_every_value_kept(self):
+        self.post('fire')
+        res = self.post('edged', aggressive=True)
+        lore = models.Monster.objects.get(pk=res.data['id']).lore
+        self.assertEqual(lore['seen']['enh:Damage'], ['fire', 'edged'])
+        self.assertEqual(lore['seen']['aggressive'], ['attacks on sight'])
+        self.assertEqual(lore['lored'], 2)
+        self.assertNotIn('fighting', lore['seen'])
+

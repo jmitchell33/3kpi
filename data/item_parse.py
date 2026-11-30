@@ -349,7 +349,8 @@ def parse_monster_lore(lines):
         if not m:
             continue
         label, value = m.group(1).strip(), m.group(2).strip()
-        if label.lower() == 'condition':
+        # How hurt it is and who it's fighting are that moment's, not the monster's
+        if label.lower() in ('condition', 'fighting'):
             continue
         out['lines'].append(line)
         if enhancements:
@@ -357,4 +358,32 @@ def parse_monster_lore(lines):
         else:
             out[label.lower().replace(' ', '_')] = value
     return out
+
+
+def merge_monster_lore(old, new):
+    """The new lore, with "seen": every value each field has had across all the lores of this monster
+    (one turkey hits with fire, the next edged), and "lored": how many lores that is."""
+    seen = {k: list(v) for k, v in (old or {}).get('seen', {}).items()}
+    # Lores from before seen was kept count too
+    if old and not old.get('seen'):
+        for key, value in _lore_pairs(old):
+            seen.setdefault(key, [])
+            if value not in seen[key]:
+                seen[key].append(value)
+    for key, value in _lore_pairs(new):
+        seen.setdefault(key, [])
+        if value not in seen[key]:
+            seen[key].append(value)
+    merged = dict(new)
+    merged['seen'] = seen
+    merged['lored'] = (old or {}).get('lored', 1 if old and old.get('lines') else 0) + 1
+    return merged
+
+
+def _lore_pairs(lore):
+    for key, value in lore.items():
+        if key not in ('lines', 'enhancements', 'seen', 'lored') and isinstance(value, str):
+            yield key, value
+    for label, value in lore.get('enhancements', []):
+        yield 'enh:' + label, value
 

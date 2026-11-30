@@ -16,9 +16,16 @@ export default function MonsterPage({ id }) {
   if (mob === undefined) return <p className="status-loading">Loading…</p>
   if (mob === null) return <p className="room-empty">No monster #{id}.</p>
 
+  // Every value each lore field has had, across all the bard's lores of it (one turkey hits with fire, the next edged)
   const lore = mob.lore || {}
-  const facts = [['Race', lore.race], ['Threat', lore.threat], ['Alignment', lore.alignment], ['Inventory', lore.inventory]]
+  const seen = lore.seen || {}
+  const all = key => (seen[key] || (lore[key] ? [lore[key]] : [])).join(', ')
+  const facts = [['Race', all('race')], ['Threat', all('threat')], ['Alignment', all('alignment')],
+    ['Aggressive', all('aggressive') || (lore.lines?.length ? 'no' : '')], ['Inventory', all('inventory')]]
     .filter(([, v]) => v)
+  const enhancements = Object.keys(seen).some(k => k.startsWith('enh:'))
+    ? Object.entries(seen).filter(([k]) => k.startsWith('enh:')).map(([k, v]) => [k.slice(4), v.join(', ')])
+    : (lore.enhancements || [])
 
   return (
     <div className="page">
@@ -38,12 +45,13 @@ export default function MonsterPage({ id }) {
         {lore.lines?.length ? (
           <>
             {facts.length > 0 && <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-            {lore.enhancements?.length > 0 && (
+            {enhancements.length > 0 && (
               <>
                 <h3 className="sub-title">Enhancements</h3>
-                <dl className="lore-list">{lore.enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                <dl className="lore-list">{enhancements.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
               </>
             )}
+            {lore.lored > 1 && <p className="section-note">From {lore.lored} lores. Where one varies, every value seen is listed.</p>}
           </>
         ) : <p className="room-empty">Not lored yet. A bard's apiPostMonster or apiAuto adds it.</p>}
       </section>
