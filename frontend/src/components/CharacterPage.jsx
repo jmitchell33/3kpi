@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { capitalize, fetchJson } from '../api'
 import { Link } from '../router'
-import { Equipment, GuildScore, Inventory, ProfileHeader, ScoreAndStats } from './CharacterProfile'
+import { Equipment, GuildScore, Inventory, Mskills, ProfileHeader, ScoreAndStats } from './CharacterProfile'
 import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
 
@@ -24,6 +24,9 @@ function sectionsFor(data) {
       render: () => (p ? <ScoreAndStats profile={p} /> : noProfile) },
     { id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
       render: () => (p ? <GuildScore profile={p} /> : noProfile) },
+    { id: 'mskills', label: 'Minor skills', empty: !p?.mskills_updated,
+      count: p?.mskills?.points_total != null ? `${p.mskills.points_left} left` : null,
+      render: () => (p ? <Mskills profile={p} /> : noProfile) },
     { id: 'equipment', label: 'Equipment', count: p?.equipment.length, empty: !p?.equipment.length,
       render: () => (p ? <Equipment profile={p} /> : noProfile) },
     { id: 'inventory', label: 'Inventory', count: p?.inventory.length, empty: !p?.inventory.length,

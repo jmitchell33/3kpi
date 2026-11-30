@@ -431,6 +431,11 @@ class Character(models.Model):
     guild_score = models.JSONField(default=dict, blank=True)
     guild_score_updated = models.DateTimeField(null=True, blank=True)
 
+    # From mskills: {"lines": [as the game shows them], "points_left", "points_total",
+    # "skills": [{"path": "Adventuring/Packing/Carrying", "have": 5, "max": 5}, ...]}
+    mskills = models.JSONField(default=dict, blank=True)
+    mskills_updated = models.DateTimeField(null=True, blank=True)
+
     # From stats: the value with everything on, and the real (base) value
     strength = models.IntegerField(null=True, blank=True)
     strength_real = models.IntegerField(null=True, blank=True)

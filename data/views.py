@@ -681,6 +681,12 @@ class CharacterDetail(viewsets.ViewSet):
                 character.guild_score_updated = now
                 parts.append('guild score')
 
+            msk_lines = character_parse.numbered(data, 'msk')
+            if msk_lines:
+                character.mskills = character_parse.parse_mskills([item_parse._indent(str(l)) for l in msk_lines])
+                character.mskills_updated = now
+                parts.append('mskills')
+
             stats = character_parse.parse_stats(character_parse.numbered(data, 'stats'))
             if stats:
                 for field, value in stats.items():

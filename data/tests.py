@@ -1088,3 +1088,26 @@ class ApostropheComponentTests(ApiTestBase):
             res = self.client.post('/api/satchel/', [entry], format='json')
             self.assertEqual(res.data.get('skipped', []), [], res.data)
 
+
+class MskillsTests(ApiTestBase):
+    def test_tree(self):
+        from data import character_parse
+        out = character_parse.parse_mskills([
+            ' ******************************************************',
+            ' **               Available Skills                   **',
+            '      You have 16 of 104 points left to spend.',
+            '  Adventuring       : ',
+            '    Auction           : 0/5',
+            '    Packing           : ',
+            '      Carrying          : 5/5',
+            '    Perception        : 3/4',
+            '  Combat            : ',
+            '    Armor             : ',
+            '      Light             : 1/1',
+            '        Medium            : 1/1',
+        ])
+        self.assertEqual((out['points_left'], out['points_total']), (16, 104))
+        self.assertEqual([(s['path'], s['have'], s['max']) for s in out['skills']], [
+            ('Adventuring/Auction', 0, 5), ('Adventuring/Packing/Carrying', 5, 5), ('Adventuring/Perception', 3, 4),
+            ('Combat/Armor/Light', 1, 1), ('Combat/Armor/Medium', 1, 1)])
+

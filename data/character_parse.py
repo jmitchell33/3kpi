@@ -169,3 +169,33 @@ def parse_guild_score(lines):
         else:
             fields.extend(found)
     return {'title': title, 'fields': fields}
+
+
+MSKILL = re.compile(r'^( *)(\S.*?)\s*:\s*(?:(\d+)/(\d+))?\s*$')
+MSKILL_POINTS = re.compile(r'You have (\d+) of (\d+) points left to spend')
+
+
+def parse_mskills(lines):
+    """The mskills tree from its lines (indents kept). Each level is indented two more
+    spaces: a line with no numbers is a group, one with have/max is a skill under the
+    groups above it."""
+    out = {'lines': [l.rstrip() for l in lines], 'skills': []}
+    groups = []  # (indent, name)
+    for line in lines:
+        points = MSKILL_POINTS.search(line)
+        if points:
+            out['points_left'], out['points_total'] = int(points.group(1)), int(points.group(2))
+            continue
+        m = MSKILL.match(line.rstrip())
+        if not m or '*' in line:
+            continue
+        indent, name = len(m.group(1)), m.group(2).strip()
+        while groups and groups[-1][0] >= indent:
+            groups.pop()
+        if m.group(3) is None:
+            groups.append((indent, name))
+        else:
+            out['skills'].append({'path': '/'.join([g[1] for g in groups] + [name]),
+                                  'have': int(m.group(3)), 'max': int(m.group(4))})
+    return out
+

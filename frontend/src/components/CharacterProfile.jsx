@@ -170,3 +170,19 @@ export function GuildScore({ profile }) {
     </>
   )
 }
+// mskills, as the game lays it out (each level indented under the one above), with the points left
+export function Mskills({ profile }) {
+  const m = profile.mskills || {}
+  return (
+    <>
+      <h3 className="sub-title">
+        Minor skills <Updated at={profile.mskills_updated} />
+        {m.points_total != null && <span className="section-note">{m.points_left} of {m.points_total} points left</span>}
+      </h3>
+      {m.lines?.length
+        ? <pre className="item-desc guild-score-lines">{m.lines.join('\n')}</pre>
+        : <p className="room-empty">No mskills posted yet.</p>}
+    </>
+  )
+}
+
