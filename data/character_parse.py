@@ -153,7 +153,8 @@ def parse_guild_score(lines):
     title, fields = '', []
     for line in lines:
         line = line.strip()
-        if not line or line.startswith('--=') or set(line) <= set('-= '):
+        # Borders: the bard's --=--=, the mage's ====----****, and so on
+        if not line or line.startswith('--=') or set(line) <= set('-=*~_+ '):
             continue
         if line.startswith('-='):
             line = line[2:]

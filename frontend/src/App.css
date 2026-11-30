@@ -657,4 +657,4 @@ button:disabled { opacity: 0.3; cursor: default; }
 .map-carries { padding-left: 1.2rem; font-size: 0.9em; }
 .map-carries li::before { content: '└ '; color: var(--text-muted); }
 .map-seen a { color: var(--exit); }
-
+.guild-score-lines { overflow-x: auto; font-size: 0.85rem; line-height: 1.35; }

@@ -1065,3 +1065,15 @@ class ItemSightingTests(ApiTestBase):
         self.post(short='A wishbone', type='o')
         self.assertEqual(models.ItemSighting.objects.filter(monster=None).get().item_id, res.data['id'])
 
+
+class MageGuildScoreTests(ApiTestBase):
+    def test_mage_border_is_not_the_title(self):
+        from data import character_parse
+        gs = character_parse.parse_guild_score([
+            '==========----------==========**********==========----------==========',
+            '  Oscar Mystic Visionary of the Tyrian Vines level 167',
+            '  Total GXP : 148914557       GXP to next level: 10722613   Perc: 39%',
+            '==========----------==========**********==========----------==========',
+        ])
+        self.assertEqual(gs['title'], 'Oscar Mystic Visionary of the Tyrian Vines level 167')
+

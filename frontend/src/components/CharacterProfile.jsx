@@ -156,10 +156,17 @@ export function GuildScore({ profile }) {
   return (
     <>
       <h3 className="sub-title">Guild score <Updated at={profile.guild_score_updated} /></h3>
-      {gs.title && <p className="score-title">{gs.title}</p>}
-      {fields.length
-        ? <dl className="facts facts-wide">{fields.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        : <p className="room-empty">No guild score posted yet.</p>}
+      {/* Each guild lays its guild score out its own way, so it's shown as the game shows it */}
+      {gs.lines?.length
+        ? <pre className="item-desc guild-score-lines">{gs.lines.join('\n')}</pre>
+        : (
+          <>
+            {gs.title && <p className="score-title">{gs.title}</p>}
+            {fields.length
+              ? <dl className="facts facts-wide">{fields.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              : <p className="room-empty">No guild score posted yet.</p>}
+          </>
+        )}
     </>
   )
 }
