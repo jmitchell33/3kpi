@@ -1190,3 +1190,12 @@ class CarriedLoreTests(ApiTestBase):
         self.post(short='a nasty turkey waddle')
         self.assertEqual(models.Item.objects.count(), 1)
 
+
+class SightingCountTests(ApiTestBase):
+    def test_count_taken_off(self):
+        self.auth()
+        self.client.post('/api/item/', {'roomID': '1234', 'short': 'A Nasty Turkey Waddle {2}', 'type': 'o'}, format='json')
+        self.client.post('/api/item/', {'roomID': '1234', 'short': 'A Nasty Turkey Waddle [3]', 'type': 'o'}, format='json')
+        seen = models.ItemSighting.objects.get()
+        self.assertEqual((seen.name, seen.times_seen), ('A Nasty Turkey Waddle', 2))
+

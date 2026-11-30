@@ -115,6 +115,7 @@ def _save_or_merge(serializer, model):
 
 
 # What 3kdb sends for an item it only saw the name of, see jsonFormatRoomItem and jsonFormatMobItem
+ITEM_COUNT = re.compile(r'\s*[{\[]\d+[}\]]$')
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
 
@@ -135,6 +136,8 @@ def _item_sighting(data):
     noted as seen there, not stored as an item, since there's nothing to tell it apart by."""
     warnings = _resolve_parents(data, monster=True)
     name = ' '.join(str(data.get('short') or '').split())
+    # A count the room shows after the name (A Nasty Turkey Waddle {2}) isn't part of it
+    name = ITEM_COUNT.sub('', name)
     if not name or not data.get('parent_room'):
         raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
     key = item_match.normalize(name)
