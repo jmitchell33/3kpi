@@ -118,6 +118,10 @@ def _save_or_merge(serializer, model):
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
 
+def item_parse_key(name):
+    return item_match.normalize(name)
+
+
 def _item_named(key):
     """The stored item with this name (item_match.normalize'd), the first one posted, or None."""
     for pk, short in models.Item.objects.order_by('id').values_list('id', 'short'):
@@ -307,6 +311,19 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
                 if key in item_parse.LORE_FIELDS or data.get(key) in (None, ''):
                     data[key] = value
             data['lore'] = lore
+            # Lore without an examine (a bard's lore of what a monster carries): an item of that name
+            # already stored gets the lore, rather than a second copy of it with no description
+            if not exa and not data.get('description'):
+                stored = _item_named(item_parse_key(data.get('short', '')))
+                if stored is not None:
+                    changed = []
+                    for key in list(item_parse.LORE_FIELDS) + ['lore']:
+                        if key in data and data[key] not in (None, '') and getattr(stored, key, None) != data[key]:
+                            setattr(stored, key, data[key])
+                            changed.append(key)
+                    if changed:
+                        stored.save(update_fields=changed)
+                    return _result(stored, created=False)
         warnings = _resolve_parents(data, monster=True)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)

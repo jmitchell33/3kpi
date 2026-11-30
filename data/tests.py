@@ -1172,3 +1172,21 @@ class MonsterLoreTests(ApiTestBase):
         self.assertFalse(any(l.startswith('Condition') for l in lore['lines']))
         self.assertEqual(page['area'], 'Mystic Forest')
 
+
+class CarriedLoreTests(ApiTestBase):
+    LORE = ['--- A Nasty Turkey Waddle ---', 'Value:      750 coins (common)', '--- Enhancements ---', 'Composition:  skin']
+
+    def post(self, **data):
+        self.auth()
+        return self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', **data,
+                                               **{f'lore_{n}': l for n, l in enumerate(self.LORE, 1)}}, format='json')
+
+    def test_lore_only_creates_then_fills_in(self):
+        first = self.post(short='A Nasty Turkey Waddle')
+        self.assertEqual(first.status_code, 201)
+        item = models.Item.objects.get()
+        self.assertEqual((item.value_coins, item.composition), (750, 'skin'))
+        # The same lore again goes to the item already stored, no second copy
+        self.post(short='a nasty turkey waddle')
+        self.assertEqual(models.Item.objects.count(), 1)
+
