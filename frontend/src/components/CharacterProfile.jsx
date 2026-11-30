@@ -204,4 +204,18 @@ export function GuildScreen({ profile, screen }) {
     </>
   )
 }
+// Eternal's screens as one: the hp line on top, then its score, then its training
+export function EternalScreens({ profile }) {
+  const screens = profile.guild_score?.screens || []
+  const get = name => screens.find(s => s.name === name)
+  const hp = get('ehp'), score = get('egs'), train = get('etrain')
+  return (
+    <>
+      <h3 className="sub-title">Eternal <Updated at={profile.guild_score_updated} /></h3>
+      {hp && <pre className="item-desc guild-score-lines eternal-hp">{hp.lines.join('\n')}</pre>}
+      {score && <pre className="item-desc guild-score-lines">{score.lines.join('\n')}</pre>}
+      {train && <pre className="item-desc guild-score-lines">{train.lines.join('\n')}</pre>}
+    </>
+  )
+}
 

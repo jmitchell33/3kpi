@@ -687,4 +687,4 @@ button:disabled { opacity: 0.3; cursor: default; }
 .preview-wrap { font-family: inherit; }
 .power-detail { display: flex; flex-direction: column; gap: 0.05rem; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 .power-detail span:first-child { color: var(--text); font-weight: 600; }
-
+.eternal-hp { color: var(--unlocked); font-weight: 600; margin-bottom: 0.75rem; }

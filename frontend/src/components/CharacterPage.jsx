@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { capitalize, fetchJson } from '../api'
 import { Link } from '../router'
-import { Equipment, GuildScore, GuildScreen, guildScreenLabel, Inventory, Mskills, ProfileHeader, ScoreAndStats } from './CharacterProfile'
+import { EternalScreens, Equipment, GuildScore, GuildScreen, guildScreenLabel, Inventory, Mskills, ProfileHeader, ScoreAndStats } from './CharacterProfile'
 import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
+
+const ETERNAL_SCREENS = ['ehp', 'egs', 'etrain']
 
 function Empty({ children }) {
   return <p className="room-empty">{children}</p>
@@ -24,12 +26,16 @@ function sectionsFor(data) {
       render: () => (p ? <ScoreAndStats profile={p} /> : noProfile) },
     // Each guild screen (gs, gs2 ...) is a section of its own. Posted before screens were kept apart: one Guild section
     ...(p?.guild_score?.screens?.length
-      ? p.guild_score.screens.map(screen => ({
+      ? p.guild_score.screens.filter(screen => !ETERNAL_SCREENS.includes(screen.name)).map(screen => ({
         id: `guild-${screen.name}`, label: guildScreenLabel(screen.name),
         render: () => <GuildScreen profile={p} screen={screen} />,
       }))
       : [{ id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
         render: () => (p ? <GuildScore profile={p} /> : noProfile) }]),
+    // Eternal's own screens together: its hp line, then (gs, then (train
+    ...(p?.guild_score?.screens?.some(s => ETERNAL_SCREENS.includes(s.name))
+      ? [{ id: 'eternal-guild', label: 'Eternal', render: () => <EternalScreens profile={p} /> }]
+      : []),
     { id: 'mskills', label: 'Mud skills', empty: !p?.mskills_updated,
       count: p?.mskills?.points_total != null ? `${p.mskills.points_left} left` : null,
       render: () => (p ? <Mskills profile={p} /> : noProfile) },
