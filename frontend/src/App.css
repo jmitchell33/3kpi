@@ -658,3 +658,13 @@ button:disabled { opacity: 0.3; cursor: default; }
 .map-carries li::before { content: '└ '; color: var(--text-muted); }
 .map-seen a { color: var(--exit); }
 .guild-score-lines { overflow-x: auto; font-size: 0.85rem; line-height: 1.35; }
+.bench-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.6rem; }
+.bench-kind { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; }
+.bench-kind:hover { border-color: var(--accent); }
+.bench-kind-on { border-color: var(--accent); background: #1c2550; color: var(--player); }
+.bench-level { min-width: 0; width: 5.5rem; flex: none; }
+.bench-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: -0.25rem 0 0.6rem; }
+.bench-tag { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.8rem; cursor: pointer; user-select: none; }
+.bench-tag input { margin: 0; }
+.bench-tag-on { border-color: var(--accent); color: var(--player); background: #1c2550; }
+

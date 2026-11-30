@@ -6,6 +6,13 @@ const QUALITIES = ['legendary', 'superior', 'good', 'average', 'poor']
 const KIND_LABELS = { gem: 'Gems', blacksmith: 'Blacksmith' }
 const kindLabel = k => KIND_LABELS[k] || capitalize(k)
 
+// What a gem gives, from its effect (Str/Con, Dexterity, Fire AC, Edged WC, SP Regeneration ...)
+const GEM_TAGS = [
+  ['str', 'Str', /\bstr(ength)?\b/i], ['dex', 'Dex', /\bdex(terity)?\b/i], ['con', 'Con', /\bcon(stitution)?\b/i],
+  ['wis', 'Wis', /\bwis(dom)?\b/i], ['cha', 'Cha', /\bcha(risma)?\b/i], ['int', 'Int', /\bint(elligence)?\b/i],
+  ['ac', '+AC', /\bAC\b/], ['wc', '+WC', /\bWC\b/], ['regen', 'Regen', /regen/i],
+]
+
 // The crafting bench: pick something to craft and a quality, and see which characters'
 // satchels hold each piece it needs, and who could make it alone.
 export default function BenchPage() {
@@ -14,6 +21,7 @@ export default function BenchPage() {
   const [kind, setKind] = useState('')
   const [search, setSearch] = useState('')
   const [level, setLevel] = useState('')
+  const [tags, setTags] = useState([])
   const [picked, setPicked] = useState(null)
   const [quality, setQuality] = useState('legendary')
   const [orBetter, setOrBetter] = useState(false)
@@ -31,15 +39,28 @@ export default function BenchPage() {
   }, [picked, quality, orBetter])
 
   const kinds = useMemo(() => [...new Set((recipes || []).map(r => r.kind))], [recipes])
+  const ofKind = useMemo(() => (recipes || []).filter(r => r.kind === kind), [recipes, kind])
 
+  // A gem shows when it gives every ticked bonus
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     const lvl = parseInt(level, 10)
-    return (recipes || [])
-      .filter(r => !kind || r.kind === kind)
+    const wanted = kind === 'gem' ? GEM_TAGS.filter(([key]) => tags.includes(key)) : []
+    return ofKind
       .filter(r => words.every(w => `${r.name} ${r.effect} ${r.ingredients.map(i => i.name).join(' ')}`.toLowerCase().includes(w)))
       .filter(r => Number.isNaN(lvl) || (r.min_level <= lvl && lvl <= r.max_level))
-  }, [recipes, kind, search, level])
+      .filter(r => wanted.every(([, , re]) => re.test(r.effect || '')))
+  }, [ofKind, kind, search, level, tags])
+
+  function pickKind(k) {
+    setKind(k)
+    setSearch('')
+    setTags([])
+  }
+
+  function toggleTag(key) {
+    setTags(t => (t.includes(key) ? t.filter(x => x !== key) : [...t, key]))
+  }
 
   return (
     <div className="page">
@@ -54,28 +75,43 @@ export default function BenchPage() {
       <div className="bench">
         <section className="section bench-pick">
           <h2 className="section-title">What to craft</h2>
-          <div className="table-tools">
-            {kinds.length > 1 && (
-              <select className="search search-level" value={kind} onChange={e => setKind(e.target.value)} aria-label="Kind">
-                <option value="">Everything</option>
-                {kinds.map(k => <option key={k} value={k}>{kindLabel(k)}</option>)}
-              </select>
-            )}
-            <input className="search" type="search" placeholder="Name, effect or ingredient" value={search}
-              onChange={e => setSearch(e.target.value)} aria-label="Search recipes" />
-            <input className="search search-level" type="number" min="1" max="200" placeholder="Crafting level"
-              value={level} onChange={e => setLevel(e.target.value)} aria-label="Only recipes for this crafting level" />
-          </div>
           {!recipes && !error && <p className="status-loading">Loading recipes…</p>}
           {recipes && (
+            <div className="bench-kinds" role="group" aria-label="What to craft">
+              {kinds.map(k => (
+                <button key={k} className={`bench-kind ${kind === k ? 'bench-kind-on' : ''}`} onClick={() => pickKind(k)}
+                  aria-pressed={kind === k}>
+                  {kindLabel(k)}
+                </button>
+              ))}
+            </div>
+          )}
+          {recipes && !kind && <p className="room-empty">Pick Gems or Blacksmith to see what you can craft.</p>}
+          {recipes && kind && (
             <>
-              <p className="section-note">{shown.length} of {recipes.length}</p>
+              <div className="table-tools">
+                <input className="search" type="search" placeholder={kind === 'gem' ? 'Gem, effect or ingredient' : 'Item or ingredient'}
+                  value={search} onChange={e => setSearch(e.target.value)} aria-label="Search recipes" />
+                <input className="search bench-level" type="number" min="1" max="200" placeholder="Level"
+                  value={level} onChange={e => setLevel(e.target.value)} aria-label="Only recipes for this crafting level" />
+              </div>
+              {kind === 'gem' && (
+                <div className="bench-tags" role="group" aria-label="Only gems that give">
+                  {GEM_TAGS.map(([key, label]) => (
+                    <label key={key} className={`bench-tag ${tags.includes(key) ? 'bench-tag-on' : ''}`}>
+                      <input type="checkbox" checked={tags.includes(key)} onChange={() => toggleTag(key)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="section-note">{shown.length} of {ofKind.length} {kindLabel(kind).toLowerCase()}</p>
               <ul className="recipe-list">
                 {shown.map(r => (
                   <li key={r.id}>
                     <button className={`recipe ${picked === r.id ? 'recipe-picked' : ''}`} onClick={() => setPicked(r.id)}>
                       <span className="recipe-name">{r.name}</span>
-                      <span className="recipe-meta">{r.min_level}–{r.max_level}{r.effect ? ` · ${r.effect}` : ''}{!kind && kinds.length > 1 ? ` · ${kindLabel(r.kind)}` : ''}</span>
+                      <span className="recipe-meta">{r.min_level}–{r.max_level}{r.effect ? ` · ${r.effect}` : ''}</span>
                     </button>
                   </li>
                 ))}
