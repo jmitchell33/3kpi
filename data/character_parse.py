@@ -210,9 +210,15 @@ HPBAR = re.compile(r'^\s*HP:\s*\d+/\d+')
 PACKED = re.compile(r'(?<![A-Za-z])[A-Za-z]{2,}:')
 
 
+# Lines the game prints on its own every so often, which can land between screens
+NOISE = re.compile(r"^(You are already full of life\.|You are full of spiritual energy\.|The computer chirps '.*')\s*$")
+
+
 def strip_hpbar(lines):
     out, in_bar = [], False
     for line in lines:
+        if NOISE.match(line.strip()):
+            continue
         if HPBAR.match(line):
             in_bar = True
             continue

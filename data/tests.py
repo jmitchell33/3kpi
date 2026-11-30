@@ -1132,3 +1132,11 @@ class HpBarTests(ApiTestBase):
         self.assertEqual(out, [{'name': 'gs', 'lines': ['Host form      : Human            Millendium     : None']},
                                {'name': 'gs2', 'lines': ['Current form : Human']}])
 
+
+class NoiseTests(ApiTestBase):
+    def test_ticks_left_out(self):
+        from data import character_parse
+        out = character_parse.guild_screens(['~Sgs~', 'Piety: (100%)', 'You are already full of life.',
+                                             'You are full of spiritual energy.', "The computer chirps 'Weapons.... online'   "])
+        self.assertEqual(out, [{'name': 'gs', 'lines': ['Piety: (100%)']}])
+
