@@ -199,3 +199,28 @@ def parse_mskills(lines):
                                   'have': int(m.group(3)), 'max': int(m.group(4))})
     return out
 
+
+SCREEN = re.compile(r'^~S(\w+)~$')
+
+
+def guild_screens(lines):
+    """The guild score lines split into screens at 3kdb's ~Sgs2~ lines:
+    [{'name': 'gs', 'lines': [...]}, {'name': 'gs2', ...}]. Lines from before those
+    markers (an older 3kdb) are one screen named gs."""
+    screens = []
+    for line in lines:
+        m = SCREEN.match(line.strip())
+        if m:
+            screens.append({'name': m.group(1), 'lines': []})
+            continue
+        if not screens:
+            screens.append({'name': 'gs', 'lines': []})
+        screens[-1]['lines'].append(line.rstrip())
+    # Blank lines at either end of a screen aren't part of it
+    for screen in screens:
+        while screen['lines'] and not screen['lines'][0].strip():
+            screen['lines'].pop(0)
+        while screen['lines'] and not screen['lines'][-1].strip():
+            screen['lines'].pop()
+    return [s for s in screens if s['lines']]
+

@@ -185,4 +185,20 @@ export function Mskills({ profile }) {
     </>
   )
 }
+// What a guild screen is called in the list: gs is the Guild score, gs2 Guild score 2, anything else its command
+export function guildScreenLabel(name) {
+  if (name === 'gs') return 'Guild score'
+  const n = /^gs(\d+)$/.exec(name)
+  return n ? `Guild score ${n[1]}` : name
+}
+
+// One guild screen, as the game draws it
+export function GuildScreen({ profile, screen }) {
+  return (
+    <>
+      <h3 className="sub-title">{guildScreenLabel(screen.name)} <span className="section-note">({screen.name})</span> <Updated at={profile.guild_score_updated} /></h3>
+      <pre className="item-desc guild-score-lines">{screen.lines.join('\n')}</pre>
+    </>
+  )
+}
 

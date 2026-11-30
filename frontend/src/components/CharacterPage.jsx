@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { capitalize, fetchJson } from '../api'
 import { Link } from '../router'
-import { Equipment, GuildScore, Inventory, Mskills, ProfileHeader, ScoreAndStats } from './CharacterProfile'
+import { Equipment, GuildScore, GuildScreen, guildScreenLabel, Inventory, Mskills, ProfileHeader, ScoreAndStats } from './CharacterProfile'
 import EternalPowersGrid from './EternalPowersGrid'
 import SatchelTable from './SatchelTable'
 
@@ -22,8 +22,14 @@ function sectionsFor(data) {
   return [
     { id: 'score', label: 'Score and stats', empty: !p?.score_updated && !p?.stats_updated,
       render: () => (p ? <ScoreAndStats profile={p} /> : noProfile) },
-    { id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
-      render: () => (p ? <GuildScore profile={p} /> : noProfile) },
+    // Each guild screen (gs, gs2 ...) is a section of its own. Posted before screens were kept apart: one Guild section
+    ...(p?.guild_score?.screens?.length
+      ? p.guild_score.screens.map(screen => ({
+        id: `guild-${screen.name}`, label: guildScreenLabel(screen.name),
+        render: () => <GuildScreen profile={p} screen={screen} />,
+      }))
+      : [{ id: 'guild', label: 'Guild', empty: !p?.guild_score_updated,
+        render: () => (p ? <GuildScore profile={p} /> : noProfile) }]),
     { id: 'mskills', label: 'Minor skills', empty: !p?.mskills_updated,
       count: p?.mskills?.points_total != null ? `${p.mskills.points_left} left` : null,
       render: () => (p ? <Mskills profile={p} /> : noProfile) },

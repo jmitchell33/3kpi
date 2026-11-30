@@ -1111,3 +1111,12 @@ class MskillsTests(ApiTestBase):
             ('Adventuring/Auction', 0, 5), ('Adventuring/Packing/Carrying', 5, 5), ('Adventuring/Perception', 3, 4),
             ('Combat/Armor/Light', 1, 1), ('Combat/Armor/Medium', 1, 1)])
 
+
+class GuildScreensTests(ApiTestBase):
+    def test_split(self):
+        from data import character_parse
+        out = character_parse.guild_screens(['~Sgs~', '== Martyr ==', '  HP [1/2]', '', '~Sgs2~', 'Best Kill : x', '~Sgs5~'])
+        self.assertEqual(out, [{'name': 'gs', 'lines': ['== Martyr ==', '  HP [1/2]']},
+                               {'name': 'gs2', 'lines': ['Best Kill : x']}])
+        self.assertEqual(character_parse.guild_screens(['--=--=', '-= Bard =-'])[0]['name'], 'gs')
+
