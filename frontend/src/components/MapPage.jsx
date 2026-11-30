@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAllPages, fetchJson } from '../api'
 import { Link } from '../router'
+import PreviewLink from './Preview'
 
 // The map browser: areas down the left, the area's map drawn like TinTin's, and the room
 // you've picked underneath. Move with the compass, the arrow keys (PgUp/PgDn for up and
@@ -402,7 +403,7 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
               <ul>
                 {room.monsters.map(m => (
                   <li key={m.id}>
-                    <Link to={`/monster/${m.id}`} className="map-mob">{m.short}</Link>
+                    <PreviewLink kind="monster" id={m.id} to={`/monster/${m.id}`} className="map-mob">{m.short}</PreviewLink>
                     <span className="section-note"> · seen {m.times_seen}×{m.most_at_once > 1 ? `, up to ${m.most_at_once} at once` : ''}</span>
                     {m.carries.length > 0 && (
                       <ul className="map-carries">
@@ -429,7 +430,7 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
 }
 // An item seen in a room: a link to its page when it's been examined, else just its name
 function SeenItem({ it }) {
-  const name = it.item ? <Link to={`/item/${it.item}`}>{it.name}</Link> : <span>{it.name}</span>
+  const name = it.item ? <PreviewLink kind="item" id={it.item} to={`/item/${it.item}`}>{it.name}</PreviewLink> : <span>{it.name}</span>
   return <>{name}{it.times_seen > 1 && <span className="section-note"> ×{it.times_seen}</span>}</>
 }
 

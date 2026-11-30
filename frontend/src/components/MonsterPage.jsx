@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchJson } from '../api'
 import { Link } from '../router'
+import PreviewLink from './Preview'
 
 // One monster: what it looks like, a bard's lore of it, where it's been seen and what it carried
 export default function MonsterPage({ id }) {
@@ -64,7 +65,7 @@ export default function MonsterPage({ id }) {
           <ul className="plain-list">
             {mob.sightings.map((s, i) => (
               <li key={i}>
-                <Link to={`/map?room=${s.roomID}`}>{s.room_short || `Room ${s.roomID}`}</Link>
+                <PreviewLink kind="room" id={s.roomID} to={`/map?room=${s.roomID}`}>{s.room_short || `Room ${s.roomID}`}</PreviewLink>
                 {s.area ? ` · ${s.area}` : ''} · {s.times_seen}×{s.most_at_once > 1 ? `, up to ${s.most_at_once} at once` : ''}
               </li>
             ))}
@@ -78,7 +79,7 @@ export default function MonsterPage({ id }) {
           <ul className="plain-list">
             {mob.carries.map(c => (
               <li key={c.name}>
-                {c.item ? <Link to={`/item/${c.item}`}>{c.name}</Link> : c.name}
+                {c.item ? <PreviewLink kind="item" id={c.item} to={`/item/${c.item}`}>{c.name}</PreviewLink> : c.name}
                 {c.times_seen > 1 ? <span className="section-note"> ×{c.times_seen}</span> : null}
               </li>
             ))}

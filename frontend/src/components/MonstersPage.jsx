@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchAllPages } from '../api'
 import { Link } from '../router'
+import PreviewLink from './Preview'
 
 const THREATS = ['trivial', 'easy', 'moderate', 'challenging', 'hard', 'dangerous', 'deadly']
 
@@ -80,7 +81,7 @@ export default function MonstersPage() {
               <tbody>
                 {shown.map(m => (
                   <tr key={m.id}>
-                    <td className="col-text"><Link to={`/monster/${m.id}`} className="map-mob">{m.short}</Link></td>
+                    <td className="col-text"><PreviewLink kind="monster" id={m.id} to={`/monster/${m.id}`} className="map-mob">{m.short}</PreviewLink></td>
                     <td className="col-text">{m.area_name || '–'}</td>
                     <td className="col-text">{m.threat || <span className="zero">not lored</span>}</td>
                     <td className="col-num">{m.rooms_seen}</td>

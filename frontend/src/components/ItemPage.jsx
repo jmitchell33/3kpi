@@ -3,6 +3,7 @@ import { fetchJson } from '../api'
 import { Link, navigate } from '../router'
 import { useAuth } from '../auth'
 import ItemEditor from './ItemEditor'
+import PreviewLink from './Preview'
 
 const RESISTS = ['edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation']
 const STATS = [['stats_str', 'Str'], ['stats_con', 'Con'], ['stats_int', 'Int'], ['stats_wis', 'Wis'], ['stats_dex', 'Dex'], ['stats_cha', 'Cha']]
@@ -160,7 +161,7 @@ export default function ItemPage({ id }) {
               <ul className="plain-list">
                 {item.seen.map((s, i) => (
                   <li key={i}>
-                    <Link to={`/map?room=${s.roomID}`}>{s.room || `Room ${s.roomID}`}</Link>
+                    <PreviewLink kind="room" id={s.roomID} to={`/map?room=${s.roomID}`}>{s.room || `Room ${s.roomID}`}</PreviewLink>
                     {s.area ? ` · ${s.area}` : ''}{s.monster ? ` · carried by ${s.monster}` : ' · on the floor'}
                     {s.times_seen > 1 ? ` · ${s.times_seen}×` : ''}
                   </li>
@@ -173,7 +174,7 @@ export default function ItemPage({ id }) {
               <h3 className="sub-title">Other versions</h3>
               <p className="section-note">Same name, different stats:</p>
               <ul className="plain-list">
-                {item.versions.map(v => <li key={v.id}><Link to={`/item/${v.id}`}>{v.short}</Link>{v.slot ? ` · ${v.slot}` : ''}</li>)}
+                {item.versions.map(v => <li key={v.id}><PreviewLink kind="item" id={v.id} to={`/item/${v.id}`}>{v.short}</PreviewLink>{v.slot ? ` · ${v.slot}` : ''}</li>)}
               </ul>
             </>
           )}

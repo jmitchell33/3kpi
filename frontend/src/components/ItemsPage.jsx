@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchJson } from '../api'
 import { Link, navigate, queryParam } from '../router'
+import PreviewLink from './Preview'
 
 const TYPES = { w: 'Weapon', a: 'Armour', i: 'Item', o: 'Object' }
 
@@ -42,7 +43,7 @@ export default function ItemsPage() {
             <tbody>
               {data.results.map(i => (
                 <tr key={i.id} className="click-row" onClick={() => navigate(`/item/${i.id}`)}>
-                  <td className="col-text"><Link to={`/item/${i.id}`} className="item-link">{i.short}</Link></td>
+                  <td className="col-text"><PreviewLink kind="item" id={i.id} to={`/item/${i.id}`} className="item-link">{i.short}</PreviewLink></td>
                   <td className="col-text">{i.slot}</td>
                   <td className="col-text">{TYPES[i.type] || ''}</td>
                   <td className="col-text">{i.classification}</td>

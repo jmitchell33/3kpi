@@ -670,3 +670,19 @@ button:disabled { opacity: 0.3; cursor: default; }
 .bench-tag input { margin: 0; }
 .bench-tag-on { border-color: var(--accent); color: var(--player); background: #1c2550; }
 
+/* ---------- Hover cards ---------- */
+.preview-anchor { display: inline; }
+.preview-card {
+  position: fixed; z-index: 50; width: 320px; max-width: calc(100vw - 16px);
+  background: #10131e; border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.75rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); pointer-events: none; font-size: 0.85rem;
+}
+.preview-title { font-weight: 700; color: var(--room-title); }
+.preview-mob { color: #f14c4c; }
+.preview-sub { color: var(--text-muted); font-size: 0.78rem; margin-top: 0.1rem; }
+.preview-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 0.6rem; margin-top: 0.45rem; }
+.preview-facts dt { color: var(--text-muted); }
+.preview-facts dd { overflow-wrap: anywhere; }
+.preview-desc { margin-top: 0.45rem; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.75rem; white-space: pre-wrap; color: var(--text); max-height: 8rem; overflow: hidden; }
+.preview-wrap { font-family: inherit; }
+
