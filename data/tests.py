@@ -1261,3 +1261,19 @@ class ThoughtWaveTests(ApiTestBase):
         self.assertEqual(models.Monster.objects.count(), 1)
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
+
+class EternalScreensTests(ApiTestBase):
+    def test_eternal_screens(self):
+        from data import character_parse
+        out = character_parse.guild_screens([
+            '~Sgs~', 'Knight Score', '~Segs~', '! Guild Level : 11   Title : Eternal !',
+            '~Setrain~', '  Continuity   :   0/ 10 (50,000)', '~Sehp~', 'HP: 2068/2064  Energy: 75/75  G2L: 20242  '])
+        self.assertEqual([s['name'] for s in out], ['gs', 'egs', 'etrain', 'ehp'])
+        self.assertEqual(out[3]['lines'], ['HP: 2068/2064  Energy: 75/75  G2L: 20242'])
+
+    def test_not_eternal(self):
+        from data import character_parse
+        out = character_parse.guild_screens(['~Sgs~', 'Bard', '~Segs~', "There is no reason to '(gs' here.", '~Sehp~',
+                                             "There is no reason to '(hp' here."])
+        self.assertEqual([s['name'] for s in out], ['gs'])
+

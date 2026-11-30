@@ -186,7 +186,10 @@ export function Mskills({ profile }) {
   )
 }
 // What a guild screen is called in the list: gs is the Guild score, gs2 Guild score 2, anything else its command
+const OTHER_SCREENS = { egs: 'Eternal score', etrain: 'Eternal train', ehp: 'Eternal HP' }
+
 export function guildScreenLabel(name) {
+  if (OTHER_SCREENS[name]) return OTHER_SCREENS[name]
   if (name === 'gs') return 'Guild score'
   const n = /^gs(\d+)$/.exec(name)
   return n ? `Guild score ${n[1]}` : name

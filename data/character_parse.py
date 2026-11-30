@@ -202,6 +202,7 @@ def parse_mskills(lines):
 
 
 SCREEN = re.compile(r'^~S(\w+)~$')
+NO_SUCH = re.compile(r"^There is no reason to '.*' here\.$")
 
 
 # The hp bar the game prints after each command: HP:1182/1182 ... and, for some guilds, more lines
@@ -239,7 +240,7 @@ def guild_screens(lines):
     [{'name': 'gs', 'lines': [...]}, {'name': 'gs2', ...}]. Lines from before those
     markers (an older 3kdb) are one screen named gs."""
     screens = []
-    for line in strip_hpbar(lines):
+    for line in lines:
         m = SCREEN.match(line.strip())
         if m:
             screens.append({'name': m.group(1), 'lines': []})
@@ -247,6 +248,15 @@ def guild_screens(lines):
         if not screens:
             screens.append({'name': 'gs', 'lines': []})
         screens[-1]['lines'].append(line.rstrip())
+    for screen in screens:
+        # Eternal's (hp screen is an hp bar, the one screen where that's the point
+        if screen['name'] != 'ehp':
+            screen['lines'] = strip_hpbar(screen['lines'])
+        else:
+            screen['lines'] = [l for l in screen['lines'] if not NOISE.match(l.strip())]
+        # A screen the character doesn't have: the game says There is no reason to '(gs' here.
+        if all(NO_SUCH.match(l.strip()) or not l.strip() for l in screen['lines']):
+            screen['lines'] = []
     # Blank lines at either end of a screen aren't part of it
     for screen in screens:
         while screen['lines'] and not screen['lines'][0].strip():
