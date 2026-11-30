@@ -74,11 +74,22 @@ class MonsterSerializer(serializers.ModelSerializer):
 
 
 class MonsterDetailSerializer(MonsterSerializer):
-    """One monster, with every room it's been seen in (most-seen first)."""
+    """One monster, with its area, lore, every room it's been seen in (most-seen first) and what
+    it's been seen carrying."""
     sightings = MonsterSightingSerializer(many=True, read_only=True)
+    area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
+    carries = serializers.SerializerMethodField()
 
     class Meta(MonsterSerializer.Meta):
-        fields = MonsterSerializer.Meta.fields + ('sightings',)
+        fields = MonsterSerializer.Meta.fields + ('area', 'lore', 'lore_updated', 'sightings', 'carries')
+
+    def get_carries(self, mob):
+        seen = {}
+        for s in mob.item_sightings.all():
+            one = seen.setdefault(s.name_key, {'name': s.name, 'item': s.item_id, 'times_seen': 0})
+            one['times_seen'] += s.times_seen
+            one['item'] = one['item'] or s.item_id
+        return sorted(seen.values(), key=lambda x: x['name'].lower())
 
 class MonsterAttackSerializer(serializers.ModelSerializer):
     class Meta:

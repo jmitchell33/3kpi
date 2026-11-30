@@ -402,7 +402,7 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
               <ul>
                 {room.monsters.map(m => (
                   <li key={m.id}>
-                    <span className="map-mob">{m.short}</span>
+                    <Link to={`/monster/${m.id}`} className="map-mob">{m.short}</Link>
                     <span className="section-note"> · seen {m.times_seen}×{m.most_at_once > 1 ? `, up to ${m.most_at_once} at once` : ''}</span>
                     {m.carries.length > 0 && (
                       <ul className="map-carries">

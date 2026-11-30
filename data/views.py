@@ -361,6 +361,12 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         mob, created = _save_or_merge(serializer, models.Monster)
+        # A bard's lore of it, sent as lore_1, lore_2 ...
+        lore_lines = character_parse.numbered(data, 'lore')
+        if lore_lines:
+            mob.lore = item_parse.parse_monster_lore(lore_lines)
+            mob.lore_updated = timezone.now()
+            mob.save(update_fields=['lore', 'lore_updated'])
         _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
 

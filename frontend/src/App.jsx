@@ -8,10 +8,14 @@ import ItemPage from './components/ItemPage'
 import ItemsPage from './components/ItemsPage'
 import BenchPage from './components/BenchPage'
 import MapPage from './components/MapPage'
+import MonsterPage from './components/MonsterPage'
 
 function Page({ path }) {
   const pathname = path.split('?')[0]
   if (pathname === '/') return <HomeRoom />
+
+  const monster = match('/monster/:id', path)
+  if (monster) return <MonsterPage id={monster.id} />
 
   const item = match('/item/:id', path)
   if (item) return <ItemPage id={item.id} />

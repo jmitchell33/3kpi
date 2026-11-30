@@ -179,6 +179,10 @@ class Monster(models.Model):
     size = models.IntegerField(blank=True, null=True)
     notes = models.TextField(blank=True)
     scaler = models.IntegerField(blank=True, null=True)
+    # A bard's lore of it: {"race", "threat", "alignment", "inventory", "enhancements": [[label, value]],
+    # "lines": [as the game shows them]}. Not part of what makes it this monster
+    lore = models.JSONField(default=dict, blank=True)
+    lore_updated = models.DateTimeField(null=True, blank=True)
     # Set on save from monster_fingerprint(). Seeing the same monster again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 

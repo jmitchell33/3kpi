@@ -319,3 +319,42 @@ def lore_fields(lore):
                 totals[field] = totals.get(field, 0) + int(amount)
             out.update(totals)
     return out
+
+
+MOB_LORE_LINE = re.compile(r'^([A-Za-z][A-Za-z ]*?):\s*(.*)$')
+
+
+def parse_monster_lore(lines):
+    """A bard's lore of a monster:
+
+        --- An undead turkey shuffling around ---
+        Race:       None
+        Threat:     trivial
+        Condition:  unharmed (~100% health)
+        --- Enhancements ---
+        Damage:       blunt
+
+    The fields above the Enhancements line by name, the ones under it in order. Condition is
+    how hurt it was at that moment, so it's left out."""
+    out, enhancements = {'lines': []}, False
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith('---'):
+            if 'enhancement' in line.lower():
+                enhancements = True
+                out['enhancements'] = []
+            out['lines'].append(line)
+            continue
+        m = MOB_LORE_LINE.match(line)
+        if not m:
+            continue
+        label, value = m.group(1).strip(), m.group(2).strip()
+        if label.lower() == 'condition':
+            continue
+        out['lines'].append(line)
+        if enhancements:
+            out['enhancements'].append([label, value])
+        else:
+            out[label.lower().replace(' ', '_')] = value
+    return out
+

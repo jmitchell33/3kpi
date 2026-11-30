@@ -1153,3 +1153,22 @@ class PagerTests(ApiTestBase):
                          ['Adventuring/Sharpness', 'Adventuring/Spirituality', 'Combat/Proficiency/Critical hit'])
         self.assertEqual(out['lines'][2], '    Spirituality      : 0/3')
 
+
+class MonsterLoreTests(ApiTestBase):
+    def test_lore_kept(self):
+        self.auth()
+        lines = ['--- An undead turkey shuffling around ---', 'Race:       None', 'Threat:     trivial',
+                 'Alignment:  neutral', 'Condition:  unharmed (~100% health)', 'Inventory:  A Nasty Turkey Waddle',
+                 '--- Enhancements ---', 'Damage:       blunt', 'Spellcaster:  Casts ice spells.',
+                 'Resists:      fear, peace, snare, stun']
+        res = self.client.post('/api/monster/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'An undead turkey',
+                                                 'description': 'Undead.', **{f'lore_{n}': l for n, l in enumerate(lines, 1)}},
+                               format='json')
+        page = self.client.get(f"/api/monster/{res.data['id']}/").data
+        lore = page['lore']
+        self.assertEqual((lore['race'], lore['threat'], lore['alignment']), ('None', 'trivial', 'neutral'))
+        self.assertEqual(lore['enhancements'][2], ['Resists', 'fear, peace, snare, stun'])
+        self.assertNotIn('condition', lore)
+        self.assertFalse(any(l.startswith('Condition') for l in lore['lines']))
+        self.assertEqual(page['area'], 'Mystic Forest')
+
