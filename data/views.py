@@ -674,6 +674,8 @@ class CharacterDetail(viewsets.ViewSet):
             gs_lines = character_parse.numbered(data, 'gs')
             if gs_lines:
                 character.guild_score = character_parse.parse_guild_score(gs_lines)
+                # Every guild's screen is laid out its own way, so keep what the game showed too
+                character.guild_score['lines'] = [str(l).rstrip() for l in gs_lines]
                 character.guild_score_updated = now
                 parts.append('guild score')
 
