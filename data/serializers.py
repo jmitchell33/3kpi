@@ -25,9 +25,16 @@ class ItemDetailSerializer(ItemSerializer):
     roomID = serializers.IntegerField(source='parent_room.roomID', default=None, read_only=True)
     area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
     versions = serializers.SerializerMethodField()
+    seen = serializers.SerializerMethodField()
 
     class Meta(ItemSerializer.Meta):
-        fields = ItemSerializer.Meta.fields + ('monster', 'room', 'roomID', 'area', 'versions')
+        fields = ItemSerializer.Meta.fields + ('monster', 'room', 'roomID', 'area', 'versions', 'seen')
+
+    def get_seen(self, item):
+        """The rooms it's been seen in, on the floor or carried by a monster, most recent first."""
+        return [{'roomID': s.room.roomID, 'room': s.room.room_short, 'area': s.room.parent_area.name if s.room.parent_area else None,
+                 'monster': s.monster.short if s.monster else None, 'times_seen': s.times_seen, 'last_seen': s.last_seen}
+                for s in item.sightings.select_related('room__parent_area', 'monster').order_by('-last_seen')]
 
     def get_versions(self, item):
         others = Item.objects.filter(short__iexact=item.short).exclude(pk=item.pk).order_by('id')
@@ -126,12 +133,28 @@ class RoomPageSerializer(serializers.ModelSerializer):
     area = serializers.CharField(source='parent_area.name', default=None, read_only=True)
     exits = RoomExitSerializer(many=True, read_only=True)
     monsters = serializers.SerializerMethodField()
+    items = serializers.SerializerMethodField()
 
     class Meta:
         model = Room
         fields = ('id', 'roomID', 'parent_area', 'area', 'room_short', 'room_long', 'room_note', 'room_data',
-                  'room_symbol', 'room_color', 'room_flags', 'exits', 'monsters')
+                  'room_symbol', 'room_color', 'room_flags', 'exits', 'monsters', 'items')
+
+    @staticmethod
+    def _seen(sighting):
+        return {'name': sighting.name, 'type': sighting.item_type, 'item': sighting.item_id,
+                'times_seen': sighting.times_seen, 'last_seen': sighting.last_seen}
 
     def get_monsters(self, room):
-        return [{'id': s.monster_id, 'short': s.monster.short, 'times_seen': s.times_seen, 'most_at_once': s.most_at_once}
-                for s in room.monster_sightings.select_related('monster').order_by('-times_seen')]
+        """The monsters seen here, most often seen first, each with what it was seen carrying here."""
+        carried = {}
+        for s in room.item_sightings.all():
+            if s.monster_id:
+                carried.setdefault(s.monster_id, []).append(self._seen(s))
+        return [{'id': s.monster_id, 'short': s.monster.short, 'times_seen': s.times_seen, 'most_at_once': s.most_at_once,
+                 'last_seen': s.last_seen, 'carries': carried.get(s.monster_id, [])}
+                for s in room.monster_sightings.select_related('monster').order_by('-times_seen', 'monster__short')]
+
+    def get_items(self, room):
+        """Items seen on the floor here."""
+        return [self._seen(s) for s in room.item_sightings.all() if not s.monster_id]

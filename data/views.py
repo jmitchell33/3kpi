@@ -114,6 +114,45 @@ def _save_or_merge(serializer, model):
     return existing, False
 
 
+# What 3kdb sends for an item it only saw the name of, see jsonFormatRoomItem and jsonFormatMobItem
+SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
+
+
+def _item_named(key):
+    """The stored item with this name (item_match.normalize'd), the first one posted, or None."""
+    for pk, short in models.Item.objects.order_by('id').values_list('id', 'short'):
+        if item_match.normalize(short) == key:
+            return models.Item.objects.get(pk=pk)
+    return None
+
+
+def _item_sighting(data):
+    """A post of just an item's name from a room (the floor, or what a monster there carries):
+    noted as seen there, not stored as an item, since there's nothing to tell it apart by."""
+    warnings = _resolve_parents(data, monster=True)
+    name = ' '.join(str(data.get('short') or '').split())
+    if not name or not data.get('parent_room'):
+        raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
+    key = item_match.normalize(name)
+    item = _item_named(key)
+    lookup = {'room_id': data['parent_room'], 'monster_id': data.get('parent_monster'), 'name_key': key}
+    try:
+        with transaction.atomic():
+            seen, created = models.ItemSighting.objects.get_or_create(
+                **lookup, defaults={'name': name, 'item_type': str(data.get('type') or '')[:5], 'item': item})
+    except IntegrityError:
+        seen, created = models.ItemSighting.objects.get(**lookup), False
+    if not created:
+        changes = {'times_seen': F('times_seen') + 1, 'last_seen': timezone.now()}
+        if seen.item_id is None and item:
+            changes['item'] = item
+        models.ItemSighting.objects.filter(pk=seen.pk).update(**changes)
+    body = {'status': 'seen', 'sighting': seen.pk, 'item': seen.item_id or (item.pk if item else None)}
+    if warnings:
+        body['warnings'] = warnings
+    return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
 def _record_sighting(mob, room_id, copies):
     """Note that mob was seen in the room: a new sighting, or one more on the existing one."""
     if not room_id:
@@ -256,6 +295,10 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         data = _payload(request)
         exa = character_parse.numbered(data, 'exa')
         lore_lines = character_parse.numbered(data, 'lore')
+        # Just a name from a room (the floor, or a monster's look): seen there, see _item_sighting
+        filled = {k for k, v in data.items() if v not in (None, '')}
+        if data.get('roomID') not in (None, '') and filled <= SIGHTING_FIELDS:
+            return _item_sighting(data)
         if exa:
             data.update(item_parse.parse_examine(exa))
         if lore_lines:
@@ -286,6 +329,8 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
                 setattr(item, f, serializer.validated_data[f])
             if changed:
                 item.save(update_fields=changed)
+        # Sightings of this name that had no item to point at now have one
+        models.ItemSighting.objects.filter(item__isnull=True, name_key=item_match.normalize(item.short)).update(item=item)
         return _result(item, created=created, warnings=warnings)
 
 
@@ -340,12 +385,21 @@ class AreaDetail(viewsets.ModelViewSet):
         rooms = list(area.area_rooms.filter(roomID__isnull=False).order_by('roomID')
                      .values_list('roomID', 'room_short', 'room_flags', 'room_symbol', 'room_note', 'room_color'))
         inside = {r[0] for r in rooms}
+        # What's been seen in each room: how many monsters and items, so the map can mark them
+        seen = {}
+        for vnum, n in (models.MonsterSighting.objects.filter(room__parent_area=area).values_list('room__roomID')
+                        .annotate(n=Count('id'))):
+            seen.setdefault(vnum, {'monsters': 0, 'items': 0})['monsters'] = n
+        for vnum, n in (models.ItemSighting.objects.filter(room__parent_area=area).values_list('room__roomID')
+                        .annotate(n=Count('id'))):
+            seen.setdefault(vnum, {'monsters': 0, 'items': 0})['items'] = n
         exits = (models.RoomExit.objects.filter(room__parent_area=area, room__roomID__isnull=False)
                  .order_by('id').values_list('room__roomID', 'to_vnum', 'direction', 'name'))
         return Response({
             'area': serializers.AreaSerializer(area).data,
             'rooms': [{'vnum': v, 'name': n, 'flags': f, 'symbol': s, 'note': note, 'color': c} for v, n, f, s, note, c in rooms],
             'exits': [{'from': a, 'to': b, 'dir': d, 'name': name, 'out': b not in inside} for a, b, d, name in exits],
+            'seen': {str(v): s for v, s in seen.items() if v is not None},
         })
 
 
@@ -365,7 +419,7 @@ class RoomDetail(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path=r'vnum/(?P<vnum>\d+)')
     def vnum(self, request, vnum=None):
         room = (models.Room.objects.select_related('parent_area')
-                .prefetch_related('exits__to_room__parent_area').filter(roomID=int(vnum)).first())
+                .prefetch_related('exits__to_room__parent_area', 'item_sightings').filter(roomID=int(vnum)).first())
         if room is None:
             raise NotFound('No room with that vnum.')
         return Response(serializers.RoomPageSerializer(room).data)

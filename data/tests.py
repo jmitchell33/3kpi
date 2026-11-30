@@ -1027,3 +1027,41 @@ class MapImportTests(ApiTestBase):
         map_import.load(self.MAP, log=lambda *a: None)
         self.assertEqual((models.Room.objects.exclude(roomID=1234).count(), models.RoomExit.objects.count()), (3, 3))
         self.assertEqual(self.client.get('/api/room/vnum/99/').status_code, 404)
+
+
+class ItemSightingTests(ApiTestBase):
+    """Names of items seen in a room (the floor, or carried by a monster there) are sightings."""
+
+    def post(self, **data):
+        self.auth()
+        return self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', **data}, format='json')
+
+    def test_floor_item_is_a_sighting(self):
+        self.assertEqual(self.post(short='A turkey feather', type='i').status_code, 201)
+        self.assertEqual(self.post(short='a turkey feather', type='i').status_code, 200)
+        self.assertEqual(models.Item.objects.count(), 0)
+        seen = models.ItemSighting.objects.get()
+        self.assertEqual((seen.name, seen.times_seen, seen.monster_id, seen.item_id), ('A turkey feather', 2, None, None))
+        page = self.client.get('/api/room/vnum/1234/').data
+        self.assertEqual([(i['name'], i['times_seen']) for i in page['items']], [('A turkey feather', 2)])
+        m = self.client.get(f'/api/area/{self.area.id}/map/').data
+        self.assertEqual(m['seen'], {'1234': {'monsters': 0, 'items': 1}})
+
+    def test_carried_and_linked_once_examined(self):
+        self.auth()
+        self.client.post('/api/monster/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A slim turkey',
+                                           'description': 'Scrawny.'}, format='json')
+        self.post(short='A wishbone', type='o', monster_short='A slim turkey')
+        page = self.client.get('/api/room/vnum/1234/').data
+        self.assertEqual(page['items'], [])
+        self.assertEqual([(m['short'], [c['name'] for c in m['carries']]) for m in page['monsters']],
+                         [('A slim turkey', ['A wishbone'])])
+        # Examined later: the sighting points at it, and the item lists where it was seen
+        res = self.client.post('/api/item/', {'short': 'Wishbone', 'description': 'A small bone.'}, format='json')
+        self.assertEqual(models.ItemSighting.objects.get().item_id, res.data['id'])
+        seen = self.client.get(f"/api/item/{res.data['id']}/").data['seen']
+        self.assertEqual([(s['roomID'], s['monster']) for s in seen], [(1234, 'A slim turkey')])
+        # And a new sighting of it links straight away
+        self.post(short='A wishbone', type='o')
+        self.assertEqual(models.ItemSighting.objects.filter(monster=None).get().item_id, res.data['id'])
+

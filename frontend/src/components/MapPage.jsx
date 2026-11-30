@@ -347,6 +347,7 @@ function Floor({ map, drawn, byVnum, floor, selected, zoom, onPick }) {
         const sym = (byVnum.get(r.vnum).symbol || ' ').slice(0, 3)
         const color = tintinColor(r.color)
         const isHere = r.vnum === selected
+        const seen = map.seen?.[r.vnum]
         const w = (sym.length + 2) * 8.4 + 6
         return (
           <g key={r.vnum} className={`map-room${isHere ? ' map-here' : ''}`} transform={`translate(${cx(p)},${cy(p)})`}
@@ -359,6 +360,8 @@ function Floor({ map, drawn, byVnum, floor, selected, zoom, onPick }) {
               <tspan className="map-bracket">]</tspan>
             </text>
             {(up || down) && <text className="map-updown-mark" x={w / 2 + 2} y={-4}>{up && down ? '±' : up ? '+' : '−'}</text>}
+            {seen?.monsters > 0 && <circle className="map-seen-mob" cx={-w / 2 + 3} cy={14} r={3}><title>{seen.monsters} monster(s) seen</title></circle>}
+            {seen?.items > 0 && <circle className="map-seen-item" cx={seen?.monsters > 0 ? -w / 2 + 11 : -w / 2 + 3} cy={14} r={3}><title>{seen.items} item(s) seen</title></circle>}
           </g>
         )
       })}
@@ -390,12 +393,43 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
           ))}
         </dd></div>
         <div><dt>Notes</dt><dd>{room.room_note || '–'}</dd></div>
-        {room.monsters.length > 0 && (
-          <div><dt>Seen here</dt><dd>{room.monsters.map(m => m.short).join(', ')}</dd></div>
-        )}
       </dl>
+      {(room.monsters.length > 0 || room.items.length > 0) && (
+        <div className="map-seen">
+          {room.monsters.length > 0 && (
+            <div>
+              <div className="map-seen-title">Monsters seen here</div>
+              <ul>
+                {room.monsters.map(m => (
+                  <li key={m.id}>
+                    <span className="map-mob">{m.short}</span>
+                    <span className="section-note"> · seen {m.times_seen}×{m.most_at_once > 1 ? `, up to ${m.most_at_once} at once` : ''}</span>
+                    {m.carries.length > 0 && (
+                      <ul className="map-carries">
+                        {m.carries.map(c => <li key={c.name}><SeenItem it={c} /></li>)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {room.items.length > 0 && (
+            <div>
+              <div className="map-seen-title">On the floor</div>
+              <ul>{room.items.map(i => <li key={i.name}><SeenItem it={i} /></li>)}</ul>
+            </div>
+          )}
+        </div>
+      )}
       {room.room_long ? <p className="map-room-desc">{room.room_long}</p> : <p className="room-empty">No description.</p>}
       <p className="section-note"><Link to={`/map?room=${room.roomID}`}>Link to this room</Link></p>
     </>
   )
 }
+// An item seen in a room: a link to its page when it's been examined, else just its name
+function SeenItem({ it }) {
+  const name = it.item ? <Link to={`/item/${it.item}`}>{it.name}</Link> : <span>{it.name}</span>
+  return <>{name}{it.times_seen > 1 && <span className="section-note"> ×{it.times_seen}</span>}</>
+}
+

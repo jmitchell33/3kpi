@@ -543,3 +543,30 @@ class RecipeIngredient(models.Model):
     def __str__(self):
         return f'{self.quantity} {self.name}'
 
+
+class ItemSighting(models.Model):
+    """An item seen in a room: on the floor, or carried by a monster there (monster set).
+
+    By name, since a room or a monster's look only gives the name. item is the stored item of
+    that name (one that was examined), when there is one, and is filled in once one is posted.
+    Seeing it there again counts up times_seen.
+    """
+    room = models.ForeignKey(Room, related_name='item_sightings', on_delete=models.CASCADE)
+    monster = models.ForeignKey(Monster, related_name='item_sightings', on_delete=models.CASCADE, null=True, blank=True)
+    name = models.CharField(max_length=255)
+    # The name as item_match.normalize has it, for finding the item it is
+    name_key = models.CharField(max_length=255, db_index=True)
+    item_type = models.CharField(max_length=5, blank=True)
+    item = models.ForeignKey(Item, related_name='sightings', on_delete=models.SET_NULL, null=True, blank=True)
+    times_seen = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['name_key']
+        constraints = [models.UniqueConstraint(fields=['room', 'monster', 'name_key'], nulls_distinct=False,
+                                               name='one_item_sighting_per_room_monster_name')]
+
+    def __str__(self):
+        return f'{self.name} in {self.room_id}'
+

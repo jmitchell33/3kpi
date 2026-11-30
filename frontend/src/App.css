@@ -648,3 +648,13 @@ button:disabled { opacity: 0.3; cursor: default; }
 @media (max-width: 800px) {
   .map-page { grid-template-columns: 1fr; grid-template-rows: 30vh 55vh auto auto; grid-template-areas: "areas" "view" "nav" "room"; }
 }
+.map-seen-mob { fill: #f14c4c; }
+.map-seen-item { fill: #f5c26b; }
+.map-seen { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.map-seen ul { list-style: none; }
+.map-seen-title { color: var(--text-muted); margin-bottom: 0.2rem; }
+.map-mob { color: #f14c4c; }
+.map-carries { padding-left: 1.2rem; font-size: 0.9em; }
+.map-carries li::before { content: '└ '; color: var(--text-muted); }
+.map-seen a { color: var(--exit); }
+

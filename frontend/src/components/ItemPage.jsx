@@ -154,6 +154,20 @@ export default function ItemPage({ id }) {
               <dl className="lore-list">{details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             </>
           )}
+          {item.seen?.length > 0 && (
+            <>
+              <h3 className="sub-title">Seen in</h3>
+              <ul className="plain-list">
+                {item.seen.map((s, i) => (
+                  <li key={i}>
+                    <Link to={`/map?room=${s.roomID}`}>{s.room || `Room ${s.roomID}`}</Link>
+                    {s.area ? ` · ${s.area}` : ''}{s.monster ? ` · carried by ${s.monster}` : ' · on the floor'}
+                    {s.times_seen > 1 ? ` · ${s.times_seen}×` : ''}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {item.versions?.length > 0 && (
             <>
               <h3 className="sub-title">Other versions</h3>
