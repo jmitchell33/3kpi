@@ -1077,3 +1077,14 @@ class MageGuildScoreTests(ApiTestBase):
         ])
         self.assertEqual(gs['title'], 'Oscar Mystic Visionary of the Tyrian Vines level 167')
 
+
+class ApostropheComponentTests(ApiTestBase):
+    def test_apostrophe_either_way(self):
+        self.auth()
+        self.client.post('/api/crafting_components/', {'component_name': "Cancer's Tears", 'min_level': 40, 'max_level': 50}, format='json')
+        self.assertEqual(models.Crafting_Component.objects.get().component_name, 'cancers tears')
+        for sent in ("Cancer's Tears", 'cancers tears'):
+            entry = json.dumps({'character': 'oscar', 'component': sent, 'component_quality': 'good', 'quantity': 3})
+            res = self.client.post('/api/satchel/', [entry], format='json')
+            self.assertEqual(res.data.get('skipped', []), [], res.data)
+

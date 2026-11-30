@@ -506,7 +506,8 @@ class CraftingSatchelDetail(viewsets.ModelViewSet):
                 if not isinstance(entry, dict):
                     raise ValidationError({'entry': n, 'detail': 'Expected an object.'})
 
-                name = str(entry.get('component', '')).lower()
+                # Stored lower case without apostrophes (Cancer's Tears is cancers tears), see component_key
+                name = models.component_key(entry.get('component', ''))
                 component = models.Crafting_Component.objects.filter(component_name=name).first()
                 if component is None:
                     if name not in skipped:
