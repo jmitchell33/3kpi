@@ -411,6 +411,9 @@ def parse_thought_wave(lines, ac):
             out['weakest'] = weak.group(1)
         elif said.startswith('can withstand'):
             out['withstand'] = said
+        elif said.startswith('is best defended against') or said.startswith('is most susceptible to'):
+            # Cut off before its damage type (an older 3kdb): nothing to keep
+            continue
         else:
             out['offense'].append(said)
     for kind in DAMAGE_TYPES:

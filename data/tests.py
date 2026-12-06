@@ -1385,3 +1385,10 @@ class RoomSearchAnswerTests(ApiTestBase):
         self.assertEqual(d['nouns']['floor'], {'look': 'The floor.'})
         self.assertEqual(d['nouns']['stars']['search'], 'You find a star map!')
 
+
+class ThoughtWaveCutTests(ApiTestBase):
+    def test_cut_line_left_out(self):
+        from data import item_parse
+        ev = item_parse.parse_thought_wave(['This None has mystical defenses.', 'This None is best defended against'], {})
+        self.assertEqual((ev['offense'], ev.get('best')), (['has mystical defenses'], None))
+

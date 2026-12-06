@@ -117,6 +117,10 @@ function ThoughtWave({ ev }) {
     )
   }
   const seen = ev.ac_seen || {}
+  // The game's lines without their This None, as sentences. A best defended line cut off before its damage type
+  // (posted by an older 3kdb) is left out
+  const offense = (ev.offense_seen || ev.offense || [])
+    .filter(l => !/^is (best defended against|most susceptible to)\s*$/.test(l))
   const armour = kind => {
     const v = seen[kind] || (ev.ac?.[kind] != null ? [ev.ac[kind]] : [])
     if (!v.length) return null
@@ -125,10 +129,8 @@ function ThoughtWave({ ev }) {
   return (
     <section className="section">
       <h2 className="section-title">Thought Wave</h2>
-      {(ev.offense_seen || ev.offense || []).length > 0 && (
-        <ul className="plain-list">{(ev.offense_seen || ev.offense).map(l => <li key={l}>{l}</li>)}</ul>
-      )}
-      {ev.withstand && <p className="section-note">{ev.withstand.charAt(0).toUpperCase() + ev.withstand.slice(1)}.</p>}
+      {offense.length > 0 && <ul className="plain-list">{offense.map(l => <li key={l}>It {l}.</li>)}</ul>}
+      {ev.withstand && <p className="section-note">It {ev.withstand}.</p>}
       <h3 className="sub-title">Armour, out of 10</h3>
       <dl className="facts">
         {DAMAGE_TYPES.filter(k => armour(k) != null).map(k => (
