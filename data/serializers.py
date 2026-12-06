@@ -18,6 +18,55 @@ class ItemSerializer(serializers.ModelSerializer):
                   'composition', 'gemchant', 'mod', 'skill_adj', 'stat_adj')
 
 
+class ItemListSerializer(serializers.ModelSerializer):
+    """An item as the items table shows it: the numbers to sort by, where it's from and how often
+    it's been seen. Without its description and lore, which only its own page shows. Needs the
+    sightings prefetched with their room's area and monster, as ItemDetail's list does."""
+    area_name = serializers.SerializerMethodField()
+    from_name = serializers.SerializerMethodField()
+    rooms_seen = serializers.SerializerMethodField()
+    times_seen = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Item
+        fields = ('id', 'short', 'type', 'classification', 'slot', 'weight', 'kind', 'weapon_skill', 'level_required',
+                  'wc_total', 'ac_total', 'hit_bonus', 'smd', 'value_coins', 'value_tier', 'durability_pct',
+                  'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
+                  'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+                  'legendary', 'enchanted', 'cursed', 'unbreakable', 'crafted', 'bind_on_pickup', 'bind_on_equip',
+                  'area_name', 'from_name', 'rooms_seen', 'times_seen')
+
+    @staticmethod
+    def _sightings(item):
+        return list(item.sightings.all())
+
+    def get_area_name(self, item):
+        """Its own area, else the area it's been seen in most."""
+        if item.parent_area_id:
+            return item.parent_area.name
+        counts = {}
+        for s in self._sightings(item):
+            if s.room.parent_area:
+                counts[s.room.parent_area.name] = counts.get(s.room.parent_area.name, 0) + s.times_seen
+        return max(counts, key=counts.get) if counts else None
+
+    def get_from_name(self, item):
+        """The monster it's from, else one seen carrying it, else 'floor' when it's only been on the floor."""
+        if item.parent_monster_id:
+            return item.parent_monster.short
+        seen = self._sightings(item)
+        carriers = sorted({s.monster.short for s in seen if s.monster})
+        if carriers:
+            return carriers[0] if len(carriers) == 1 else f'{carriers[0]} +{len(carriers) - 1}'
+        return 'floor' if seen else None
+
+    def get_rooms_seen(self, item):
+        return len({s.room_id for s in self._sightings(item)})
+
+    def get_times_seen(self, item):
+        return sum(s.times_seen for s in self._sightings(item))
+
+
 class ItemDetailSerializer(ItemSerializer):
     """One item, with the names of where it was found and its other versions (same name, other stats)."""
     monster = serializers.CharField(source='parent_monster.short', default=None, read_only=True)

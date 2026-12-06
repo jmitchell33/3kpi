@@ -292,11 +292,15 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             items = items.filter(pk__in=loose)
         for word in self.request.query_params.get('search', '').split():
             items = items.filter(short__icontains=word)
+        if self.action == 'list':
+            items = items.prefetch_related('sightings__room__parent_area', 'sightings__monster')
         return items
 
     def get_serializer_class(self):
         if self.action == 'retrieve':
             return serializers.ItemDetailSerializer
+        if self.action == 'list':
+            return serializers.ItemListSerializer
         return serializers.ItemSerializer
 
     # The same item posted again (same name and stats) updates where it was seen, see _save_or_merge.

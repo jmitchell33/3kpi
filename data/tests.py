@@ -606,6 +606,18 @@ class ItemLinkTests(ApiTestBase):
         res = self.client.get('/api/item/?search=rod lordly')
         self.assertEqual([i['short'] for i in res.data['results']], ['The Rod of Lordly Might'])
 
+    def test_list_says_where_from(self):
+        # No area of its own: the area and monster it was seen with
+        mob = models.Monster.objects.create(short='A zombie', parent_area=self.area)
+        models.ItemSighting.objects.create(room=self.room, monster=mob, name=self.rod.short, name_key='rod', item=self.rod, times_seen=3)
+        row = next(i for i in self.client.get('/api/item/?search=rod').data['results'])
+        self.assertEqual((row['area_name'], row['from_name'], row['rooms_seen'], row['times_seen']),
+                         (self.room.parent_area.name, 'A zombie', 1, 3))
+        self.assertNotIn('description', row)
+        # Seen only on the floor
+        helm = self.client.get('/api/item/?search=aeonos').data['results'][0]
+        self.assertEqual((helm['from_name'], helm['times_seen']), (None, 0))
+
     def test_item_page(self):
         self.rod.parent_area = self.area
         self.rod.parent_room = self.room
