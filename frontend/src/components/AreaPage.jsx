@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchJson } from '../api'
+import { fetchJson, xpText, XP_STEP_NOTE } from '../api'
 import { Link } from '../router'
 import MapPage from './MapPage'
 import PreviewLink from './Preview'
@@ -93,7 +93,7 @@ function Table({ columns, rows, first, cell, empty }) {
           <tr>
             {columns.map(c => (
               <th key={c.key} className={`${c.text ? 'col-text' : 'col-num'} sortable ${sort.key === c.key ? 'sorted' : ''}`}
-                onClick={() => by(c.key)}>
+                title={c.title} onClick={() => by(c.key)}>
                 {c.label}{sort.key === c.key && <span className="sort-arrow">{sort.dir > 0 ? '▲' : '▼'}</span>}
               </th>
             ))}
@@ -109,21 +109,64 @@ function Table({ columns, rows, first, cell, empty }) {
   )
 }
 
-const MOB_COLUMNS = [
+const fmt = n => (n === null || n === undefined ? null : Number(n).toLocaleString())
+const dash = <span className="zero">–</span>
+
+// The numbers come from its kills: class at its highest, coins and xp on average. Hit points aren't shown by the
+// game, so they're the damage it took to kill it
+const MOB_BASE = [
   { key: 'short', label: 'Monster', text: true },
   { key: 'threat', label: 'Threat', text: true, sort: (a, b) => THREATS.indexOf(a.threat) - THREATS.indexOf(b.threat) },
+  { key: 'kills', label: 'Kills' },
+  { key: 'class_max', label: 'Class', show: m => fmt(m.class_max) },
+  { key: 'hp_avg', label: 'Hit points', show: m => fmt(m.hp_avg), title: 'Damage it took to kill it, on average over its kills' },
+  { key: 'coins_avg', label: 'Coins', show: m => fmt(m.coins_avg), title: 'Coins a kill, on average' },
+  { key: 'xp_avg', label: 'XP', show: m => xpText(m.xp_avg), title: 'XP a kill, on average. ≤ 8,192: ' + XP_STEP_NOTE },
+  { key: 'carries', label: 'Items carried', text: true, sort: (a, b) => a.carries.length - b.carries.length },
   { key: 'aggressive', label: 'Aggressive', text: true },
   { key: 'weakest', label: 'Weakest to', text: true },
+]
+const MOB_MORE = [
+  { key: 'race', label: 'Race', text: true },
+  { key: 'alignment', label: 'Alignment', text: true },
+  { key: 'coins_max', label: 'Coins best', show: m => fmt(m.coins_max) },
+  { key: 'hp_max', label: 'Hit points most', show: m => fmt(m.hp_max), title: 'The most damage one kill took' },
+  { key: 'rounds_avg', label: 'Rounds', title: 'Rounds to kill it, on average' },
+  { key: 'damage_received_avg', label: 'Dmg to you', show: m => fmt(m.damage_received_avg), title: 'Damage it did to you a kill, on average' },
   { key: 'rooms_seen', label: 'Rooms' },
   { key: 'times_seen', label: 'Seen' },
 ]
 
 function MonsterTable({ monsters }) {
+  const [more, setMore] = useState(false)
+  const columns = useMemo(() => (more ? [...MOB_BASE, ...MOB_MORE] : MOB_BASE), [more])
   return (
-    <Table columns={MOB_COLUMNS} rows={monsters} first="short" empty="No monsters posted from here yet."
-      cell={(m, k) => k === 'short'
-        ? <PreviewLink kind="monster" id={m.id} to={`/monster/${m.id}`} className="map-mob">{m.short}</PreviewLink>
-        : (m[k] ?? <span className="zero">–</span>)} />
+    <>
+      <label className="section-note"><input type="checkbox" checked={more} onChange={e => setMore(e.target.checked)} /> More columns</label>
+      <Table key={more ? 'more' : 'base'} columns={columns} rows={monsters} first="short" empty="No monsters posted from here yet."
+        cell={(m, k) => {
+          if (k === 'short') {
+            return (
+              <>
+                <PreviewLink kind="monster" id={m.id} to={`/monster/${m.id}`} className="map-mob">{m.short}</PreviewLink>
+                {m.short_name && <span className="tag" style={{ marginLeft: '0.4rem' }} title="What the game calls it in a fight">{m.short_name}</span>}
+              </>
+            )
+          }
+          if (k === 'carries') {
+            if (!m.carries.length) return dash
+            return m.carries.map((c, i) => (
+              <span key={c.name}>
+                {i > 0 && ', '}
+                {c.item ? <PreviewLink kind="item" id={c.item} to={`/item/${c.item}`}>{c.name}</PreviewLink> : c.name}
+              </span>
+            ))
+          }
+          const col = columns.find(c => c.key === k)
+          const v = col.show ? col.show(m) : m[k]
+          return v === null || v === undefined || v === '' || v === 0 ? dash : v
+        }} />
+    </>
   )
 }
 

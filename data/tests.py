@@ -1346,6 +1346,20 @@ class AreaSummaryTests(ApiTestBase):
         listed = self.client.get('/api/area/?counts=1&search=mystic').data['results'][0]
         self.assertEqual((listed['monsters'], listed['rooms_seen']), (1, 1))
 
+    def test_monster_numbers(self):
+        mob = models.Monster.objects.create(short='A fat turkey', parent_area=self.area, description='Fat.')
+        for coins, dealt, cls in ((10, 900, 500), (30, 1100, 700)):
+            models.MonsterFight.objects.create(monster=mob, coins=coins, damage_dealt=dealt, monster_class=cls, xp=100, rounds=3)
+        models.ItemSighting.objects.create(room=self.room, monster=mob, name='A waddle', name_key='waddle')
+        self.auth()
+        # The game answering a command isn't an item
+        res = self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'monster_short': 'A fat turkey',
+                                              'short': 'Hmm... There does not appear to be a corpse here'}, format='json')
+        self.assertEqual(res.data['status'], 'ignored')
+        m = self.client.get(f'/api/area/{self.area.id}/summary/').data['monsters'][0]
+        self.assertEqual((m['kills'], m['class_max'], m['coins_avg'], m['hp_avg'], m['hp_max'], m['carries']),
+                         (2, 700, 20, 1000, 1100, [{'name': 'A waddle', 'item': None}]))
+
 
 class UnseenTests(ApiTestBase):
     def test_unseen(self):

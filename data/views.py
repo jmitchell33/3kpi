@@ -121,6 +121,8 @@ def _save_or_merge(serializer, model, keep_area=False):
 
 # What 3kdb sends for an item it only saw the name of, see jsonFormatRoomItem and jsonFormatMobItem
 TALKS_TO_YOU = re.compile(r'(?<![a-z])(you|your|yours)(?![a-z])', re.IGNORECASE)
+# The game answering a command, not a thing: Hmm... There does not appear to be a corpse here., There is no coins here.
+GAME_REPLY = re.compile(r'^(hmm\.\.\.|there (is|are) no |there does not appear|whom do you wish|what\?$)', re.IGNORECASE)
 ITEM_COUNT = re.compile(r'\s*[{\[]\d+[}\]]$')
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
@@ -147,6 +149,8 @@ def _item_sighting(data):
     # A line talking to you (The HolyScythe cools slightly in your grip.) that landed among what a monster carries
     if TALKS_TO_YOU.search(name):
         return Response({'status': 'ignored', 'detail': 'Not an item: it talks to you.'}, status=status.HTTP_200_OK)
+    if GAME_REPLY.search(name):
+        return Response({'status': 'ignored', 'detail': 'Not an item: the game answering a command.'}, status=status.HTTP_200_OK)
     if not name or not data.get('parent_room'):
         raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
     key = item_match.normalize(name)
@@ -442,6 +446,30 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         return _result(item, created=created, warnings=warnings)
 
 
+def with_fight_numbers(mobs):
+    """Monsters with how many rooms they've been seen in and how many times, and what their fights paid out:
+    kills, coins, class, xp, rounds and damage. Each fight figure is worked out on its own, as joined with the
+    sightings the sums would be counted over again"""
+    def fights(fn, field, out=BigIntegerField()):
+        return Subquery(models.MonsterFight.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
+                        .annotate(v=fn(field)).values('v')[:1], output_field=out)
+    carried = Subquery(models.ItemSighting.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
+                       .annotate(v=Count('name_key', distinct=True)).values('v')[:1], output_field=IntegerField())
+    return mobs.annotate(
+        rooms_seen=Count('sightings', distinct=True),
+        times_seen=Coalesce(Sum('sightings__times_seen'), 0),
+        kills=Coalesce(fights(Count, 'id', IntegerField()), 0),
+        coins_avg=fights(Avg, 'coins', FloatField()), coins_max=fights(Max, 'coins'),
+        class_max=fights(Max, 'monster_class'),
+        xp_avg=fights(Avg, 'xp', FloatField()), xp_max=fights(Max, 'xp'),
+        rounds_avg=fights(Avg, 'rounds', FloatField()),
+        damage_dealt_avg=fights(Avg, 'damage_dealt', FloatField()),
+        damage_dealt_max=fights(Max, 'damage_dealt'),
+        damage_received_avg=fights(Avg, 'damage_received', FloatField()),
+        items_carried=Coalesce(carried, 0),
+    )
+
+
 class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.MonsterSerializer
 
@@ -458,24 +486,7 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     # Every monster comes with how many rooms it's been seen in and how many times in all.
     # One monster (/api/monster/<id>/) also lists those rooms
     def get_queryset(self):
-        # Its fights, each worked out on its own: joined with the sightings, the sums would be counted over again
-        def fights(fn, field, out=BigIntegerField()):
-            return Subquery(models.MonsterFight.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
-                            .annotate(v=fn(field)).values('v')[:1], output_field=out)
-        carried = Subquery(models.ItemSighting.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
-                           .annotate(v=Count('name_key', distinct=True)).values('v')[:1], output_field=IntegerField())
-        mobs = models.Monster.objects.select_related('parent_area').annotate(
-            rooms_seen=Count('sightings', distinct=True),
-            times_seen=Coalesce(Sum('sightings__times_seen'), 0),
-            kills=Coalesce(fights(Count, 'id', IntegerField()), 0),
-            coins_avg=fights(Avg, 'coins', FloatField()), coins_max=fights(Max, 'coins'),
-            class_max=fights(Max, 'monster_class'),
-            xp_avg=fights(Avg, 'xp', FloatField()), xp_max=fights(Max, 'xp'),
-            rounds_avg=fights(Avg, 'rounds', FloatField()),
-            damage_dealt_avg=fights(Avg, 'damage_dealt', FloatField()),
-            damage_received_avg=fights(Avg, 'damage_received', FloatField()),
-            items_carried=Coalesce(carried, 0),
-        ).order_by('id')
+        mobs = with_fight_numbers(models.Monster.objects.select_related('parent_area')).order_by('id')
         # ?search=words in the name, ?area=<id>
         for word in self.request.query_params.get('search', '').split():
             mobs = mobs.filter(short__icontains=word)
@@ -646,18 +657,31 @@ class AreaDetail(viewsets.ModelViewSet):
         """Everything seen in the area: its monsters, the items seen in its rooms (on the floor or carried),
         its rooms with what's been found in them, and items that turned up after examining and searching."""
         area = self.get_object()
-        mobs = (models.Monster.objects.filter(parent_area=area)
-                .annotate(rooms_seen=Count('sightings', distinct=True), times_seen=Coalesce(Sum('sightings__times_seen'), 0))
-                .order_by('short'))
+        mobs = with_fight_numbers(models.Monster.objects.filter(parent_area=area)).order_by('short')
+        # What each was seen carrying, by name, linked to the item when there is one
+        carrying = {}
+        for mob_id, name, item_id in (models.ItemSighting.objects.filter(monster__parent_area=area)
+                                      .order_by('name').values_list('monster_id', 'name', 'item_id')):
+            have = carrying.setdefault(mob_id, {})
+            if name not in have or item_id:
+                have[name] = item_id
+        rnd = lambda v: None if v is None else round(v)
         monsters = []
         for m in mobs:
             lore = m.lore or {}
             seen = lore.get('seen', {})
             monsters.append({
-                'id': m.id, 'short': m.short, 'rooms_seen': m.rooms_seen, 'times_seen': m.times_seen,
+                'id': m.id, 'short': m.short, 'short_name': m.short_name, 'rooms_seen': m.rooms_seen, 'times_seen': m.times_seen,
                 'threat': ', '.join(seen.get('threat', [])) or lore.get('threat'),
                 'aggressive': ', '.join(seen.get('aggressive', [])) or lore.get('aggressive') or ('no' if lore.get('lines') else None),
+                'race': lore.get('race'), 'alignment': lore.get('alignment'),
                 'weakest': (m.evaluation or {}).get('weakest'),
+                'kills': m.kills, 'class_max': m.class_max, 'coins_avg': rnd(m.coins_avg), 'coins_max': m.coins_max,
+                'xp_avg': rnd(m.xp_avg), 'rounds_avg': None if m.rounds_avg is None else round(m.rounds_avg, 1),
+                # No hit points come from the game: the damage it took to kill is the nearest there is
+                'hp_avg': rnd(m.damage_dealt_avg), 'hp_max': m.damage_dealt_max,
+                'damage_received_avg': rnd(m.damage_received_avg),
+                'carries': [{'name': n, 'item': i} for n, i in sorted(carrying.get(m.id, {}).items())],
             })
         items = {}
         for s in (models.ItemSighting.objects.filter(room__parent_area=area)
