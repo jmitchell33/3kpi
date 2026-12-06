@@ -1444,6 +1444,10 @@ class FightTests(ApiTestBase):
         warrior = models.Monster.objects.create(short='A kresh warrior', parent_area=self.area, description='One.')
         self.client.post('/api/monster/', {**post, 'short': 'Kresh'}, format='json')
         self.assertEqual((pack.fights.count(), warrior.fights.count()), (0, 1))
+        # The death line's name ending the room's is that one
+        gob = models.Monster.objects.create(short='An evil-looking boggoblin', parent_area=self.area, description='Ugly.')
+        self.client.post('/api/monster/', {**post, 'short': 'Boggoblin'}, format='json')
+        self.assertEqual(gob.fights.count(), 1)
 
     def test_list_has_fight_numbers(self):
         mob = models.Monster.objects.create(short='A goose', parent_area=self.area, description='Honk.',
