@@ -150,6 +150,9 @@ class Room(models.Model):
     # TinTin's color for the room on the map, like <138> (bold yellow)
     room_color = models.CharField(max_length=10, blank=True)
     room_flags = models.IntegerField(default=0)
+    # What examining and searching the room's nouns turned up: {"nouns": {"statue": {"look": "...", "search": "..."}},
+    # "revealed": ["A small key"]} for items that turned up on the floor after
+    room_details = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.room_short

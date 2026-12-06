@@ -688,3 +688,10 @@ button:disabled { opacity: 0.3; cursor: default; }
 .power-detail { display: flex; flex-direction: column; gap: 0.05rem; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 .power-detail span:first-child { color: var(--text); font-weight: 600; }
 .eternal-hp { color: var(--unlocked); font-weight: 600; margin-bottom: 0.75rem; }
+.map-nouns { display: flex; flex-direction: column; gap: 0.35rem; }
+.map-nouns dl > div { display: grid; grid-template-columns: 7rem 1fr; gap: 0.6rem; padding: 0.2rem 0; border-top: 1px solid var(--border); }
+.map-nouns dt { color: var(--room-title); }
+.map-noun-text { display: block; white-space: pre-wrap; }
+.map-noun-search { color: var(--exit); margin-top: 0.15rem; }
+.map-revealed { color: #f5c26b; }
+

@@ -455,6 +455,48 @@ class AreaDetail(viewsets.ModelViewSet):
         })
 
 
+NOUN_KEY = re.compile(r'^noun_(\d+)$')
+NOUN_LINE = re.compile(r'^noun_(\d+)_(look|search)_(\d+)$')
+REVEALED_KEY = re.compile(r'^revealed_(\d+)$')
+
+
+def _room_details(data):
+    """What 3kdb sends after examining and searching a room's nouns, taken out of data:
+    noun_1 = statue, noun_1_look_1 ... noun_1_search_1 ... and revealed_1 = an item that turned up after."""
+    nouns, lines, revealed = {}, {}, []
+    for key in list(data):
+        m, ml, mr = NOUN_KEY.match(key), NOUN_LINE.match(key), REVEALED_KEY.match(key)
+        if m:
+            nouns[int(m.group(1))] = str(data.pop(key)).strip()
+        elif ml:
+            lines.setdefault((int(ml.group(1)), ml.group(2)), []).append((int(ml.group(3)), str(data.pop(key)).rstrip()))
+        elif mr:
+            revealed.append((int(mr.group(1)), ITEM_COUNT.sub('', ' '.join(str(data.pop(key)).split()))))
+    out = {}
+    for n, name in nouns.items():
+        if not name:
+            continue
+        entry = {}
+        for part in ('look', 'search'):
+            text = '\n'.join(t for _, t in sorted(lines.get((n, part), [])) if t.strip())
+            if text:
+                entry[part] = text
+        out.setdefault('nouns', {})[name.lower()] = entry
+    if revealed:
+        out['revealed'] = [name for _, name in sorted(revealed) if name]
+    return out
+
+
+def _merge_room_details(old, new):
+    """Nouns looked at again are replaced, others kept. Revealed items add up, each once."""
+    merged = {'nouns': dict((old or {}).get('nouns', {})), 'revealed': list((old or {}).get('revealed', []))}
+    merged['nouns'].update(new.get('nouns', {}))
+    for name in new.get('revealed', []):
+        if name not in merged['revealed']:
+            merged['revealed'].append(name)
+    return merged
+
+
 class RoomDetail(viewsets.ModelViewSet):
     """Rooms. ?area=<id>, ?search=words in the name. /api/room/vnum/<vnum>/ is a room's page."""
     serializer_class = serializers.RoomSerializer
@@ -479,6 +521,7 @@ class RoomDetail(viewsets.ModelViewSet):
     # One record per roomID: posting a room that's already stored updates it
     def create(self, request, *args, **kwargs):
         data = _payload(request)
+        details = _room_details(data)
         # roomID is the room's own field here, so only the area is looked up
         warnings = _resolve_parents(data, room_field=None)
         for attempt in (1, 2):
@@ -492,6 +535,9 @@ class RoomDetail(viewsets.ModelViewSet):
             try:
                 with transaction.atomic():
                     room = serializer.save()
+                    if details:
+                        room.room_details = _merge_room_details(room.room_details, details)
+                        room.save(update_fields=['room_details'])
                 return _result(room, created=existing is None, warnings=warnings)
             except IntegrityError:
                 # Another post saved this room a moment ago: go round again as an update

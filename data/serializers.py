@@ -155,7 +155,7 @@ class RoomPageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Room
         fields = ('id', 'roomID', 'parent_area', 'area', 'room_short', 'room_long', 'room_note', 'room_data',
-                  'room_symbol', 'room_color', 'room_flags', 'exits', 'monsters', 'items')
+                  'room_symbol', 'room_color', 'room_flags', 'room_details', 'exits', 'monsters', 'items')
 
     @staticmethod
     def _seen(sighting):

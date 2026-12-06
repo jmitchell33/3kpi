@@ -424,6 +424,7 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
         </div>
       )}
       {room.room_long ? <p className="map-room-desc">{room.room_long}</p> : <p className="room-empty">No description.</p>}
+      <RoomNouns details={room.room_details} />
       <p className="section-note"><Link to={`/map?room=${room.roomID}`}>Link to this room</Link></p>
     </>
   )
@@ -432,5 +433,30 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
 function SeenItem({ it }) {
   const name = it.item ? <PreviewLink kind="item" id={it.item} to={`/item/${it.item}`}>{it.name}</PreviewLink> : <span>{it.name}</span>
   return <>{name}{it.times_seen > 1 && <span className="section-note"> ×{it.times_seen}</span>}</>
+}
+// What examining and searching the room's nouns showed, and items that turned up on the floor after
+function RoomNouns({ details }) {
+  const nouns = Object.entries(details?.nouns || {})
+  const revealed = details?.revealed || []
+  if (!nouns.length && !revealed.length) return null
+  return (
+    <div className="map-nouns">
+      <div className="map-seen-title">Things here</div>
+      {revealed.length > 0 && (
+        <p className="map-revealed">Turned up after examining and searching: {revealed.join(', ')}</p>
+      )}
+      <dl>
+        {nouns.map(([name, d]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>
+              {d.look ? <span className="map-noun-text">{d.look}</span> : <span className="section-note">nothing to see</span>}
+              {d.search && <span className="map-noun-text map-noun-search">Search: {d.search}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 

@@ -1277,3 +1277,27 @@ class EternalScreensTests(ApiTestBase):
                                              "There is no reason to '(hp' here."])
         self.assertEqual([s['name'] for s in out], ['gs'])
 
+
+class RoomNounTests(ApiTestBase):
+    def post(self, **extra):
+        self.auth()
+        return self.client.post('/api/room/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'room_short': 'A clearing',
+                                               **extra}, format='json')
+
+    def test_nouns_and_revealed(self):
+        self.post(noun_1='statue', noun_1_look_1='A statue of a man.', noun_1_look_2='It looks old.',
+                  noun_1_search_1='You find a small key!', noun_2='sign', noun_2_look_1='It says: keep out.',
+                  revealed_1='A small key {2}')
+        details = models.Room.objects.get(roomID=1234).room_details
+        self.assertEqual(details['nouns']['statue'], {'look': 'A statue of a man.\nIt looks old.', 'search': 'You find a small key!'})
+        self.assertEqual(details['nouns']['sign'], {'look': 'It says: keep out.'})
+        self.assertEqual(details['revealed'], ['A small key'])
+        # Looking again replaces that noun, keeps the others and the revealed list
+        self.post(noun_1='statue', noun_1_look_1='A statue, now broken.')
+        details = models.Room.objects.get(roomID=1234).room_details
+        self.assertEqual(details['nouns']['statue'], {'look': 'A statue, now broken.'})
+        self.assertIn('sign', details['nouns'])
+        self.assertEqual(details['revealed'], ['A small key'])
+        page = self.client.get('/api/room/vnum/1234/').data
+        self.assertEqual(page['room_details']['revealed'], ['A small key'])
+

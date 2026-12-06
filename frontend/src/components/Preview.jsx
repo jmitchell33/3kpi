@@ -131,6 +131,8 @@ function RoomCard({ room }) {
         ['Exits', room.exits.map(e => e.name).join(', ')],
         ['Monsters', room.monsters.map(m => m.short).join(', ')],
         ['Items', room.items.map(i => i.name).join(', ')],
+        ['Things', Object.keys(room.room_details?.nouns || {}).join(', ')],
+        ['Revealed', (room.room_details?.revealed || []).join(', ')],
       ]} />
       {room.room_long && <p className="preview-desc preview-wrap">{room.room_long.length > 220 ? `${room.room_long.slice(0, 220)}…` : room.room_long}</p>}
     </>
