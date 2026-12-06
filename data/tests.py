@@ -1481,6 +1481,55 @@ class FightTests(ApiTestBase):
         self.assertEqual(self.client.get(f'/api/monster/{mob.id}/').data['short_name'], 'Vesperia')
 
 
+class ItemVersionTests(ApiTestBase):
+    """The Land v2.0's items: The Land's by name and examine, with bigger numbers."""
+    EXA = ['A stone axe', 'A rough stone axe.', 'It looks heavy.']
+
+    def lore(self, wc):
+        return {f'lore_{n}': line for n, line in enumerate(
+            ['You carefully study A stone axe...', '--- A stone axe ---', 'Type:       axe', '--- Quality ---',
+             f'Weapon Class breakdown (total: {wc}):', f'Edged     : {wc}'], 1)}
+
+    def post(self, area, wc, exa=True):
+        body = {'parent_area': area, **self.lore(wc)}
+        if exa:
+            body.update({f'exa_{n}': line for n, line in enumerate(self.EXA, 1)})
+        else:
+            body['short'] = 'A stone axe'
+        return self.client.post('/api/item/', body, format='json')
+
+    def test_other_numbers_in_another_area_is_its_own_version(self):
+        v2 = models.Area.objects.create(name='The Land v2.0')
+        self.auth()
+        self.post('Mystic Forest', 10)
+        self.post('The Land v2.0', 20)
+        axes = models.Item.objects.filter(short='A stone axe').order_by('id')
+        self.assertEqual([(a.wc_total, a.variant_area_id) for a in axes], [(10, None), (20, v2.id)])
+        # Each area's next copy updates its own version, rolled numbers the last posted
+        self.post('The Land v2.0', 21)
+        self.post('Mystic Forest', 11)
+        self.assertEqual([(a.wc_total, a.variant_area_id) for a in axes.all()], [(11, None), (21, v2.id)])
+        # The same numbers in another area: still the one item
+        self.post('Nowhere Known', 11)
+        self.assertEqual(axes.count(), 2)
+
+    def test_lore_of_a_carried_one_then_its_examine(self):
+        v2 = models.Area.objects.create(name='The Land v2.0')
+        self.auth()
+        self.post('Mystic Forest', 10)
+        # A bard's lore of what a v2.0 monster carries: v2.0's version, not The Land's numbers changed
+        self.post('The Land v2.0', 30, exa=False)
+        shared = models.Item.objects.get(short='A stone axe', variant_area=None)
+        self.assertEqual(shared.wc_total, 10)
+        version = models.Item.objects.get(variant_area=v2)
+        self.assertEqual((version.wc_total, version.description), (30, ''))
+        # Looted and examined after the kill: that version is filled in, no third copy
+        self.post('The Land v2.0', 30)
+        self.assertEqual(models.Item.objects.filter(short='A stone axe').count(), 2)
+        version.refresh_from_db()
+        self.assertEqual(version.description, 'A rough stone axe.')
+
+
 class SameNameOtherAreaTests(ApiTestBase):
     def test_fight_stays_in_its_area(self):
         models.Area.objects.create(name='The Land v2.0')

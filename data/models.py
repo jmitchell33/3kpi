@@ -39,7 +39,12 @@ ITEM_IDENTITY_FIELDS = (
 
 
 def item_fingerprint(item):
-    return make_fingerprint([getattr(item, name) for name in ITEM_IDENTITY_FIELDS])
+    values = [getattr(item, name) for name in ITEM_IDENTITY_FIELDS]
+    # An area's own version of an item (see Item.variant_area) is another item. Shared items have
+    # none, and their fingerprint is worked out as it always was
+    if getattr(item, 'variant_area_id', None):
+        values.append(('variant_area', item.variant_area_id))
+    return make_fingerprint(values)
 
 DAMAGE_CHOICES = (
     ('edged', 'edged'),
@@ -242,6 +247,10 @@ class Item(models.Model):
     parent_monster = models.ForeignKey(Monster, related_name='monster_items', on_delete=models.CASCADE, blank=True, null=True)
     parent_area = models.ForeignKey(Area, related_name='area_items', on_delete=models.CASCADE, blank=True, null=True)
     parent_room = models.ForeignKey(Room, related_name='room_items', on_delete=models.CASCADE, blank=True, null=True)
+    # Set when this area's copy of an item has other numbers than the copy found elsewhere (The Land
+    # v2.0's bigger versions of The Land's items): this area's version, an item of its own. Empty for
+    # an item that's the same wherever it's found
+    variant_area = models.ForeignKey(Area, related_name='variant_items', on_delete=models.CASCADE, blank=True, null=True)
     short = models.CharField(max_length=255, blank=False)
     description = models.TextField(blank=True)
     type = models.CharField(choices=ITEM_MUD_TYPE, max_length=10, blank=True)

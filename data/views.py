@@ -86,7 +86,7 @@ def _resolve_parents(data, room_field='parent_room', monster=False):
 PARENT_FIELDS = ('parent_area', 'parent_room', 'parent_monster')
 
 
-def _save_or_merge(serializer, model):
+def _save_or_merge(serializer, model, keep_area=False):
     """Save a new monster or item, or update the one already stored.
 
     "Already stored" means the same fingerprint (see data/models.py). Then only
@@ -107,6 +107,10 @@ def _save_or_merge(serializer, model):
     changed = []
     for field in PARENT_FIELDS:
         value = serializer.validated_data.get(field)
+        # keep_area: an item's area is where it was first found, so a copy found in another area
+        # can be told apart from it (see _item_variant)
+        if keep_area and field == 'parent_area' and getattr(existing, 'parent_area_id', None):
+            continue
         if value is not None and getattr(existing, field + '_id', None) != value.pk:
             setattr(existing, field, value)
             changed.append(field)
@@ -269,6 +273,49 @@ def _found_by_name(data):
     return data
 
 
+# The numbers an item can have that examine or lore read. An area's copy whose numbers differ from
+# the copy found elsewhere is its own version, see _item_variant
+ITEM_NUMBER_FIELDS = (
+    'wc_total', 'ac_total', 'ac_slot_max', 'hit_bonus', 'value_coins', 'smd', 'block', 'durability_pct',
+    'hp_regen', 'sp_regen', 'hp_drain', 'sp_drain',
+    'stats_str', 'stats_con', 'stats_int', 'stats_wis', 'stats_dex', 'stats_cha',
+    'edged', 'blunt', 'fire', 'ice', 'acid', 'electricity', 'mind', 'energy', 'poison', 'radiation',
+)
+
+
+def _numbers_differ(item, values):
+    """True when a number both have isn't the same. One only one of them knows doesn't count."""
+    for f in ITEM_NUMBER_FIELDS:
+        new, old = values.get(f), getattr(item, f, None)
+        if new in (None, '') or old is None:
+            continue
+        try:
+            if float(str(new).replace(',', '')) != float(old):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _item_variant(values):
+    """The area an item post is that area's own version for, or None for the shared item.
+
+    The Land v2.0 has The Land's items, by name and examine, with bigger numbers. So an item from an
+    area that already has its own version is that version. Otherwise, when the shared item was found in
+    another area and its numbers differ from these, this area gets its own version. Copies within one
+    area stay one item, the last numbers posted winning, as rolled numbers vary."""
+    area = values.get('parent_area')
+    if area is None:
+        return None
+    base = {k: values[k] for k in models.ITEM_IDENTITY_FIELDS if k in values}
+    if models.Item.objects.filter(fingerprint=models.Item(**base, variant_area=area).compute_fingerprint()).exists():
+        return area
+    shared = models.Item.objects.filter(fingerprint=models.Item(**base).compute_fingerprint()).first()
+    if shared and shared.parent_area_id and shared.parent_area_id != area.pk and _numbers_differ(shared, values):
+        return area
+    return None
+
+
 class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.ItemSerializer
 
@@ -326,7 +373,16 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             # Lore without an examine (a bard's lore of what a monster carries): an item of that name
             # already stored gets the lore, rather than a second copy of it with no description
             if not exa and not data.get('description'):
-                stored = _item_named(item_parse_key(data.get('short', '')))
+                key = item_parse_key(data.get('short', ''))
+                area = models.Area.objects.filter(name=data.get('parent_area')).first() if data.get('parent_area') else None
+                named = [i for i in models.Item.objects.order_by('id') if item_match.normalize(i.short) == key]
+                stored = next((i for i in named if area and i.variant_area_id == area.pk), None) or                     next((i for i in named if i.variant_area_id is None), None)
+                # The shared one is another area's, with other numbers: this area's version, lore only for now
+                if stored is not None and stored.variant_area_id is None and area and stored.parent_area_id                         and stored.parent_area_id != area.pk and _numbers_differ(stored, data):
+                    fields = {k: data[k] for k in list(item_parse.LORE_FIELDS) + ['lore']
+                              if k in data and data[k] not in (None, '') and hasattr(models.Item, k)}
+                    version = models.Item.objects.create(short=stored.short, parent_area=area, variant_area=area, **fields)
+                    return _result(version, created=True)
                 if stored is not None:
                     changed = []
                     for key in list(item_parse.LORE_FIELDS) + ['lore']:
@@ -341,8 +397,10 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         # then the item looted and examined after the kill): it fills that one in rather than making a copy
         if exa and data.get('description'):
             key = item_parse_key(data.get('short', ''))
-            blank = next((i for i in models.Item.objects.filter(description='').order_by('id')
-                          if item_match.normalize(i.short) == key), None)
+            blanks = [i for i in models.Item.objects.filter(description='').order_by('id')
+                      if item_match.normalize(i.short) == key]
+            area_id = data.get('parent_area')
+            blank = next((i for i in blanks if area_id and i.variant_area_id == area_id), None) or                 next((i for i in blanks if i.variant_area_id is None), None)
             if blank is not None:
                 serializer = self.get_serializer(blank, data=data, partial=True)
                 serializer.is_valid(raise_exception=True)
@@ -357,12 +415,15 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
                     return _result(item, created=False, warnings=warnings)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        item, created = _save_or_merge(serializer, models.Item)
+        variant = _item_variant(serializer.validated_data)
+        if variant is not None:
+            serializer.validated_data['variant_area'] = variant
+        item, created = _save_or_merge(serializer, models.Item, keep_area=True)
         if not created:
             # Already stored: everything this post says that isn't what makes it this item (its
             # numbers, flags, lore, condition) fills in or updates the stored one. Parents are
             # handled by _save_or_merge
-            identity = set(models.ITEM_IDENTITY_FIELDS) | set(PARENT_FIELDS)
+            identity = set(models.ITEM_IDENTITY_FIELDS) | set(PARENT_FIELDS) | {'variant_area'}
             changed = [f for f, v in serializer.validated_data.items()
                        if f not in identity and v not in (None, '', False) and getattr(item, f) != v]
             # The description is part of what makes it this item, but only its words: spacing is
