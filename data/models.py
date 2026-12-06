@@ -602,3 +602,25 @@ class RoomVisit(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['room', 'character'], name='one_visit_per_room_character')]
 
+
+class MonsterFight(models.Model):
+    """One kill of a monster, from 3kdb's death report: how long it took, the damage each way, what it paid out."""
+    monster = models.ForeignKey(Monster, related_name='fights', on_delete=models.CASCADE)
+    character = models.CharField(max_length=100, blank=True)
+    killer = models.CharField(max_length=100, blank=True)
+    rounds = models.IntegerField(null=True, blank=True)
+    damage_dealt = models.BigIntegerField(null=True, blank=True)
+    damage_received = models.BigIntegerField(null=True, blank=True)
+    xp = models.BigIntegerField(null=True, blank=True)
+    gxp = models.BigIntegerField(null=True, blank=True)
+    coins = models.BigIntegerField(null=True, blank=True)
+    monster_class = models.BigIntegerField(null=True, blank=True)
+    attacks_melee = models.IntegerField(null=True, blank=True)
+    attacks_special = models.IntegerField(null=True, blank=True)
+    dodges = models.IntegerField(null=True, blank=True)
+    room = models.ForeignKey(Room, related_name='fights', on_delete=models.SET_NULL, null=True, blank=True)
+    fought_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-fought_at']
+

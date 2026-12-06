@@ -1392,3 +1392,23 @@ class ThoughtWaveCutTests(ApiTestBase):
         ev = item_parse.parse_thought_wave(['This None has mystical defenses.', 'This None is best defended against'], {})
         self.assertEqual((ev['offense'], ev.get('best')), (['has mystical defenses'], None))
 
+
+class FightTests(ApiTestBase):
+    def test_fights(self):
+        mob = models.Monster.objects.create(short='A fat turkey waddling around', parent_area=self.area, description='Fat.')
+        self.auth()
+        post = {'parent_area': 'Mystic Forest', 'roomID': '1234', 'character': 'Byron', 'fight_killer': 'Byron',
+                'fight_rounds': '4', 'fight_damage_dealt': '12,000', 'fight_damage_received': '300', 'fight_xp': '5000',
+                'fight_coins': '20', 'fight_class': '0'}
+        self.assertEqual(self.client.post('/api/monster/', {**post, 'short': 'A lean goose'}, format='json').status_code, 404)
+        # The death line names it shorter than the room does: still this monster
+        self.client.post('/api/monster/', {**post, 'short': 'The fat turkey'}, format='json')
+        self.client.post('/api/monster/', {**post, 'short': 'A fat turkey waddling around', 'fight_rounds': '2',
+                                           'fight_xp': '7000'}, format='json')
+        f = self.client.get(f'/api/monster/{mob.id}/').data['fights']
+        self.assertEqual((f['count'], f['rounds_avg'], f['rounds_best'], f['xp_best'], f['damage_dealt_avg']),
+                         (2, 3, 2, 7000, 12000))
+        self.assertIsNone(f['class'])
+        self.assertEqual(f['recent'][0]['character'], 'byron')
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+

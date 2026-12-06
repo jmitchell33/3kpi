@@ -401,6 +401,9 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         tw_lines = character_parse.numbered(data, 'tw')
         if tw_lines:
             return self._thought_wave(data, tw_lines)
+        # A fight report (fight_rounds, fight_xp ...): kept on the monster, not a sighting
+        if any(key.startswith('fight_') for key in data):
+            return self._fight(data)
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
@@ -413,6 +416,48 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             mob.save(update_fields=['lore', 'lore_updated'])
         _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
+
+    @staticmethod
+    def _named(data):
+        """The stored monster a report from the game is about: its name exactly, in that area if it has one.
+        The death line can name it a little differently (The fat turkey for A fat turkey waddling around), so
+        failing that, one in the area whose name contains it."""
+        short = ' '.join(str(data.get('short', '')).split())
+        area = data.get('parent_area')
+        mobs = models.Monster.objects.order_by('-id')
+        in_area = mobs.filter(parent_area__name=area) if area else mobs
+        for found in (in_area.filter(short=short), in_area.filter(short__iexact=short), mobs.filter(short=short)):
+            if found.exists():
+                return found.first()
+        key = re.sub(r'^(a|an|the)\s+', '', short.lower())
+        if len(key) >= 3:
+            loose = [m for m in in_area[:500] if key in m.short.lower()]
+            if loose:
+                return loose[0]
+        return None
+
+    def _fight(self, data):
+        mob = self._named(data)
+        if mob is None:
+            raise NotFound(f"No monster named '{data.get('short')}' to put the fight on. Post the monster first.")
+
+        def number(key):
+            raw = str(data.get(f'fight_{key}', '')).replace(',', '').strip()
+            try:
+                return int(float(raw))
+            except ValueError:
+                return None
+        room = None
+        if str(data.get('roomID', '')).isdigit():
+            room = models.Room.objects.filter(roomID=int(data['roomID'])).first()
+        fight = models.MonsterFight.objects.create(
+            monster=mob, room=room, character=str(data.get('character', '')).lower()[:100],
+            killer=str(data.get('fight_killer', ''))[:100],
+            rounds=number('rounds'), damage_dealt=number('damage_dealt'), damage_received=number('damage_received'),
+            xp=number('xp'), gxp=number('gxp'), coins=number('coins'), monster_class=number('class'),
+            attacks_melee=number('attacks_melee'), attacks_special=number('attacks_special'), dodges=number('dodges'),
+        )
+        return _result(fight, created=True)
 
     def _thought_wave(self, data, tw_lines):
         mobs = models.Monster.objects.filter(short=str(data.get('short', '')).strip()).order_by('-id')

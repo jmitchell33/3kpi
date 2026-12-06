@@ -91,7 +91,35 @@ class MonsterDetailSerializer(MonsterSerializer):
 
     class Meta(MonsterSerializer.Meta):
         fields = MonsterSerializer.Meta.fields + ('area', 'lore', 'lore_updated', 'evaluation', 'evaluation_updated',
-                                                  'sightings', 'carries')
+                                                  'sightings', 'carries', 'fights')
+
+    fights = serializers.SerializerMethodField()
+
+    def get_fights(self, mob):
+        """How fights with it have gone: averages and bests over every kill, and the last few."""
+        rows = list(mob.fights.all())
+        if not rows:
+            return {'count': 0, 'recent': []}
+
+        def avg(key):
+            vals = [getattr(r, key) for r in rows if getattr(r, key) is not None]
+            return round(sum(vals) / len(vals)) if vals else None
+
+        def best(key, fn):
+            vals = [getattr(r, key) for r in rows if getattr(r, key) is not None]
+            return fn(vals) if vals else None
+        classes = [r.monster_class for r in rows if r.monster_class]
+        return {
+            'count': len(rows),
+            'rounds_avg': avg('rounds'), 'rounds_best': best('rounds', min),
+            'damage_dealt_avg': avg('damage_dealt'), 'damage_received_avg': avg('damage_received'),
+            'xp_avg': avg('xp'), 'xp_best': best('xp', max), 'gxp_avg': avg('gxp'), 'coins_avg': avg('coins'),
+            'attacks_avg': avg('attacks_melee'), 'specials_avg': avg('attacks_special'), 'dodges_avg': avg('dodges'),
+            'class': classes[0] if classes else None,
+            'recent': [{'character': r.character, 'killer': r.killer, 'rounds': r.rounds, 'damage_dealt': r.damage_dealt,
+                        'damage_received': r.damage_received, 'xp': r.xp, 'coins': r.coins, 'fought_at': r.fought_at}
+                       for r in rows[:5]],
+        }
 
     def get_carries(self, mob):
         seen = {}

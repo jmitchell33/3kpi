@@ -72,6 +72,8 @@ export default function MonsterPage({ id }) {
 
       <ThoughtWave ev={mob.evaluation} />
 
+      <Fights f={mob.fights} />
+
       <section className="section">
         <h2 className="section-title">Seen in</h2>
         {mob.sightings?.length ? (
@@ -178,6 +180,55 @@ function MonsterEditor({ mob, send, onDone }) {
         <button type="button" className="button" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </form>
+  )
+}
+
+const num = n => (n == null ? '–' : Number(n).toLocaleString())
+
+// How killing it has gone, from 3kdb's death report of each kill
+function Fights({ f }) {
+  if (!f || !f.count) {
+    return (
+      <section className="section">
+        <h2 className="section-title">Fights</h2>
+        <p className="room-empty">Not killed yet. Each kill's report is posted to its monster.</p>
+      </section>
+    )
+  }
+  const facts = [
+    ['Killed', `${f.count}×`], ['Rounds', f.rounds_avg != null ? `${f.rounds_avg} (best ${f.rounds_best})` : null],
+    ['Damage dealt', num(f.damage_dealt_avg)], ['Damage taken', num(f.damage_received_avg)],
+    ['XP', f.xp_avg != null ? `${num(f.xp_avg)} (best ${num(f.xp_best)})` : null], ['GXP', f.gxp_avg != null ? num(f.gxp_avg) : null],
+    ['Coins', f.coins_avg != null ? num(f.coins_avg) : null], ['Class', f.class ? num(f.class) : null],
+    ['Attacks a fight', f.attacks_avg != null ? `${f.attacks_avg} melee, ${f.specials_avg ?? 0} special` : null],
+    ['Dodges a fight', f.dodges_avg],
+  ].filter(([, v]) => v != null && v !== '–')
+  return (
+    <section className="section">
+      <h2 className="section-title">Fights</h2>
+      <p className="section-note">Averages over every kill.</p>
+      <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <h3 className="sub-title">Last kills</h3>
+      <div className="table-wrap">
+        <table className="satchel">
+          <thead><tr><th className="col-text">When</th><th className="col-text">By</th><th className="col-num">Rounds</th>
+            <th className="col-num">Dealt</th><th className="col-num">Taken</th><th className="col-num">XP</th><th className="col-num">Coins</th></tr></thead>
+          <tbody>
+            {f.recent.map((r, i) => (
+              <tr key={i}>
+                <td className="col-text">{new Date(r.fought_at).toLocaleString()}</td>
+                <td className="col-text">{r.killer || r.character || '–'}</td>
+                <td className="col-num">{num(r.rounds)}</td>
+                <td className="col-num">{num(r.damage_dealt)}</td>
+                <td className="col-num">{num(r.damage_received)}</td>
+                <td className="col-num">{num(r.xp)}</td>
+                <td className="col-num">{num(r.coins)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
