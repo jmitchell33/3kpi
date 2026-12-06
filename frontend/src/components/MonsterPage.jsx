@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchJson } from '../api'
+import { fetchJson, xpText, XP_STEP_NOTE } from '../api'
 import { Link, navigate } from '../router'
 import { useAuth } from '../auth'
 import PreviewLink from './Preview'
@@ -198,7 +198,7 @@ function Fights({ f }) {
   const facts = [
     ['Killed', `${f.count}×`], ['Rounds', f.rounds_avg != null ? `${f.rounds_avg} (best ${f.rounds_best})` : null],
     ['Damage dealt', num(f.damage_dealt_avg)], ['Damage taken', num(f.damage_received_avg)],
-    ['XP', f.xp_avg != null ? `${num(f.xp_avg)} (best ${num(f.xp_best)})` : null], ['GXP', f.gxp_avg != null ? num(f.gxp_avg) : null],
+    ['XP', f.xp_avg != null ? `${xpText(f.xp_avg)} (best ${xpText(f.xp_best)})` : null], ['GXP', f.gxp_avg != null ? num(f.gxp_avg) : null],
     ['Coins', f.coins_avg != null ? num(f.coins_avg) : null], ['Class', f.class ? num(f.class) : null],
     ['Attacks a fight', f.attacks_avg != null ? `${f.attacks_avg} melee, ${f.specials_avg ?? 0} special` : null],
     ['Dodges a fight', f.dodges_avg],
@@ -221,7 +221,7 @@ function Fights({ f }) {
                 <td className="col-num">{num(r.rounds)}</td>
                 <td className="col-num">{num(r.damage_dealt)}</td>
                 <td className="col-num">{num(r.damage_received)}</td>
-                <td className="col-num">{num(r.xp)}</td>
+                <td className="col-num" title={Number(r.xp) === 8192 ? XP_STEP_NOTE : undefined}>{r.xp == null ? '–' : xpText(r.xp)}</td>
                 <td className="col-num">{num(r.coins)}</td>
               </tr>
             ))}

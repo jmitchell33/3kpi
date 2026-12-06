@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchAllPages } from '../api'
+import { fetchAllPages, xpText, XP_STEP_NOTE } from '../api'
 import { Link } from '../router'
 import PreviewLink from './Preview'
 
@@ -16,7 +16,7 @@ const BASE = [
   { key: 'kills', label: 'Kills', show: m => m.kills || null },
   { key: 'class_max', label: 'Class', show: m => fmt(m.class_max) },
   { key: 'coins_avg', label: 'Coins', show: m => fmt(m.coins_avg), title: 'Average coins a kill' },
-  { key: 'xp_avg', label: 'XP', show: m => fmt(m.xp_avg), title: 'Average xp a kill' },
+  { key: 'xp_avg', label: 'XP', show: m => xpText(m.xp_avg), title: 'Average xp a kill. ≤ 8,192: ' + XP_STEP_NOTE },
   { key: 'rounds_avg', label: 'Rounds', title: 'Average rounds to kill it' },
   { key: 'items_carried', label: 'Items', show: m => m.items_carried || null, title: 'Different things seen carried' },
   { key: 'rooms_seen', label: 'Rooms' },
@@ -26,7 +26,7 @@ const MORE = [
   { key: 'race', label: 'Race', text: true },
   { key: 'alignment', label: 'Alignment', text: true },
   { key: 'coins_max', label: 'Coins best', show: m => fmt(m.coins_max) },
-  { key: 'xp_max', label: 'XP best', show: m => fmt(m.xp_max) },
+  { key: 'xp_max', label: 'XP best', show: m => xpText(m.xp_max) },
   { key: 'damage_dealt_avg', label: 'Dmg dealt', show: m => fmt(m.damage_dealt_avg), title: 'Average damage dealt to it a kill' },
   { key: 'damage_received_avg', label: 'Dmg taken', show: m => fmt(m.damage_received_avg), title: 'Average damage it did a kill' },
   { key: 'scaler', label: 'Scaler', show: m => m.scaler || null },
