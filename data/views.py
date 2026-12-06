@@ -429,7 +429,7 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         warnings = _resolve_parents(data)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        mob, created = _save_or_merge(serializer, models.Monster)
+        mob, created = self._name_only(serializer) or _save_or_merge(serializer, models.Monster)
         # A bard's lore of it, sent as lore_1, lore_2 ...
         lore_lines = character_parse.numbered(data, 'lore')
         if lore_lines:
@@ -438,6 +438,26 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             mob.save(update_fields=['lore', 'lore_updated'])
         _record_sighting(mob, data.get('parent_room'), data.get('copies'))
         return _result(mob, created=created, warnings=warnings)
+
+    @staticmethod
+    def _name_only(serializer):
+        """A monster 3kdb only saw the name of (it died before it could be examined) and the same
+        monster examined are one monster. Posted without a description, it's the one of that name in
+        that area that has one. Posted with one, it fills in the one stored without. Returns
+        (monster, created) or None when neither applies."""
+        v = serializer.validated_data
+        same = models.Monster.objects.filter(short=v.get('short'), parent_area=v.get('parent_area')).order_by('id')
+        if not (v.get('description') or '').strip():
+            found = same.exclude(description='').first()
+            return (found, False) if found else None
+        blank = same.filter(description='').first()
+        if blank is None or models.Monster.objects.filter(fingerprint=models.Monster(**v).compute_fingerprint()).exists():
+            return None
+        for field, value in v.items():
+            if value is not None and value != '':
+                setattr(blank, field, value)
+        blank.save()
+        return blank, False
 
     @staticmethod
     def _named(data):
@@ -465,6 +485,13 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
 
     def _fight(self, data):
         mob = self._named(data)
+        if mob is None and str(data.get('fight_short_name', '')).strip() and str(data.get('short', '')).strip():
+            # 3kdb knows which monster it was, by its name in the room, but it died before it could
+            # be examined: stored by name until one is
+            short = ' '.join(str(data['short']).split())[:255]
+            _resolve_parents(data)
+            mob = models.Monster.objects.filter(short=short, parent_area_id=data['parent_area']).first() or \
+                models.Monster.objects.create(short=short, parent_area_id=data['parent_area'], parent_room_id=data.get('parent_room'))
         if mob is None:
             raise NotFound(f"No monster named '{data.get('short')}' to put the fight on. Post the monster first.")
 

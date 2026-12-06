@@ -1435,6 +1435,26 @@ class FightTests(ApiTestBase):
         self.assertEqual(f['recent'][0]['character'], 'byron')
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
+    def test_died_before_examined(self):
+        self.auth()
+        base = {'parent_area': 'Mystic Forest', 'roomID': '1234', 'short': 'A skeleton', 'size': 0, 'scaler': 0, 'notes': 'None'}
+        # The kill report comes first: the monster is stored by name, with the death line's name as its short name
+        res = self.client.post('/api/monster/', {'parent_area': 'Mystic Forest', 'roomID': '1234', 'short': 'A skeleton',
+                                                 'fight_short_name': 'Fred', 'fight_rounds': '1'}, format='json')
+        self.assertEqual(res.status_code, 201)
+        mob = models.Monster.objects.get(short='A skeleton')
+        self.assertEqual((mob.description, mob.short_name, mob.fights.count()), ('', 'Fred', 1))
+        # Then the name-only post: the same monster
+        self.client.post('/api/monster/', {**base, 'description': ''}, format='json')
+        self.assertEqual(models.Monster.objects.filter(short='A skeleton').count(), 1)
+        # Examined later: it fills that one in
+        self.client.post('/api/monster/', {**base, 'description': 'Bones, walking.'}, format='json')
+        self.assertEqual(list(models.Monster.objects.filter(short='A skeleton').values_list('id', 'description')),
+                         [(mob.id, 'Bones, walking.')])
+        # And a name-only post after that is still that one
+        self.client.post('/api/monster/', {**base, 'description': ''}, format='json')
+        self.assertEqual(models.Monster.objects.filter(short='A skeleton').count(), 1)
+
     def test_short_name_kept_and_found_by(self):
         mob = models.Monster.objects.create(short='A very dark shadow, floating in the night air',
                                             parent_area=self.area, description='Dark.')
