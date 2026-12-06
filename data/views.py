@@ -125,6 +125,8 @@ TALKS_TO_YOU = re.compile(r'(?<![a-z])(you|your|yours)(?![a-z])', re.IGNORECASE)
 GAME_REPLY = re.compile(r'^(hmm\.\.\.|there (is|are) no |there does not appear|whom do you wish|what\?$)', re.IGNORECASE)
 # Money on the floor, A small pile of gold coins, A single gold coin: not an item
 GOLD = re.compile(r'\bgold coins?$', re.IGNORECASE)
+# What's left where an item used to be, The ghostly remnant of a powerful artifact: gone, not an item
+GHOST = re.compile(r'^the ghostly remn?ant of ', re.IGNORECASE)
 ITEM_COUNT = re.compile(r'\s*[{\[]\d+[}\]]$')
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
@@ -155,6 +157,8 @@ def _item_sighting(data):
         return Response({'status': 'ignored', 'detail': 'Not an item: the game answering a command.'}, status=status.HTTP_200_OK)
     if GOLD.search(name):
         return Response({'status': 'ignored', 'detail': 'Not an item: money.'}, status=status.HTTP_200_OK)
+    if GHOST.search(name):
+        return Response({'status': 'ignored', 'detail': 'Not an item: a ghostly remnant of one that is gone.'}, status=status.HTTP_200_OK)
     if not name or not data.get('parent_room'):
         raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
     key = item_match.normalize(name)
@@ -364,6 +368,8 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     # data/item_parse.py. What examine and lore say wins over loose fields sent with them
     def create(self, request, *args, **kwargs):
         data = _payload(request)
+        if GHOST.search(' '.join(str(data.get('short') or '').split())):
+            return Response({'status': 'ignored', 'detail': 'Not an item: a ghostly remnant of one that is gone.'}, status=status.HTTP_200_OK)
         exa = character_parse.numbered(data, 'exa')
         lore_lines = character_parse.numbered(data, 'lore')
         # Just a name from a room (the floor, or a monster's look): seen there, see _item_sighting
