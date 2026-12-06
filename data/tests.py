@@ -1435,6 +1435,16 @@ class FightTests(ApiTestBase):
         self.assertEqual(f['recent'][0]['character'], 'byron')
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
+    def test_member_is_not_its_pack(self):
+        pack = models.Monster.objects.create(short='A Small Kresh Pack', parent_area=self.area, description='Kresh.')
+        self.auth()
+        post = {'parent_area': 'Mystic Forest', 'roomID': '1234', 'character': 'Byron', 'fight_rounds': '1'}
+        # One kresh of the pack died: not a kill of the pack
+        self.assertEqual(self.client.post('/api/monster/', {**post, 'short': 'Kresh'}, format='json').status_code, 404)
+        warrior = models.Monster.objects.create(short='A kresh warrior', parent_area=self.area, description='One.')
+        self.client.post('/api/monster/', {**post, 'short': 'Kresh'}, format='json')
+        self.assertEqual((pack.fights.count(), warrior.fights.count()), (0, 1))
+
     def test_list_has_fight_numbers(self):
         mob = models.Monster.objects.create(short='A goose', parent_area=self.area, description='Honk.',
                                             lore={'race': 'goose', 'alignment': 'evil', 'threat': 'easy'})

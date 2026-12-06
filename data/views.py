@@ -555,9 +555,12 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             found = in_area.filter(short_name__iexact=short)
             if found.exists():
                 return found.first()
+        # Its name has to start the monster's, after any a, an or the: Kresh is A kresh warrior, but not one
+        # of A Small Kresh Pack, which is the pack the kresh ran with
         key = re.sub(r'^(a|an|the)\s+', '', short.lower())
         if len(key) >= 3:
-            loose = [m for m in in_area[:500] if key in m.short.lower()]
+            starts = re.compile(r'^(?:(?:a|an|the)\s+)?' + re.escape(key) + r'\b')
+            loose = [m for m in in_area[:500] if starts.match(m.short.lower())]
             if loose:
                 return loose[0]
         return None
