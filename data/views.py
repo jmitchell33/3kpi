@@ -855,9 +855,10 @@ class RoomDetail(viewsets.ModelViewSet):
             raise NotFound('No room with that vnum, or it has no area.')
         vnums = list(models.Room.objects.filter(parent_area=room.parent_area, last_seen__isnull=True, roomID__isnull=False)
                      .order_by('roomID').values_list('roomID', flat=True))
-        # Monsters of the area only ever noted by name: apiWalk examines them in rooms it has already seen too
+        # Monsters of the area missing their description or their lore: apiWalk examines them in rooms it has
+        # already seen too
         undescribed = sorted(set(models.Monster.objects.filter(parent_area=room.parent_area)
-                                 .filter(Q(description__isnull=True) | Q(description=''))
+                                 .filter(Q(description__isnull=True) | Q(description='') | Q(lore={}))
                                  .values_list('short', flat=True)))
         return Response({'area': room.parent_area.name, 'area_id': room.parent_area_id, 'vnums': vnums,
                          'undescribed': undescribed})

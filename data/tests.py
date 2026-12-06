@@ -1384,10 +1384,13 @@ class UnseenTests(ApiTestBase):
         self.auth()
         self.client.post('/api/room/', {'roomID': '1', 'parent_area': 'Pinnacle'}, format='json')
         self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['vnums'], [2])
-        # Monsters with no description yet are listed for examining, ones with one aren't
+        # Monsters with no description or no lore yet are listed for examining, ones with both aren't
         models.Monster.objects.create(short='A bored guard', parent_area=pinnacle)
-        models.Monster.objects.create(short='A busy guard', parent_area=pinnacle, description='Busy.')
-        self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['undescribed'], ['A bored guard'])
+        models.Monster.objects.create(short='A busy guard', parent_area=pinnacle, description='Busy.',
+                                      lore={'Race': 'human'})
+        models.Monster.objects.create(short='A quiet guard', parent_area=pinnacle, description='Quiet.')
+        self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['undescribed'],
+                         ['A bored guard', 'A quiet guard'])
         areas = {a['name']: a for a in self.client.get('/api/area/unseen/').data}
         self.assertEqual((areas['Pinnacle']['seen'], areas['Pinnacle']['unseen'], areas['Pinnacle']['first_unseen']), (1, 1, 2))
         self.assertEqual(self.client.get(f'/api/area/{pinnacle.id}/map/').data['visited'], [1])
