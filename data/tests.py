@@ -1481,6 +1481,21 @@ class FightTests(ApiTestBase):
         self.assertEqual(self.client.get(f'/api/monster/{mob.id}/').data['short_name'], 'Vesperia')
 
 
+class SameNameOtherAreaTests(ApiTestBase):
+    def test_fight_stays_in_its_area(self):
+        models.Area.objects.create(name='The Land v2.0')
+        v1 = models.Monster.objects.create(short='A Stonedowner Artisan', parent_area=self.area, description='Busy.')
+        self.auth()
+        post = {'short': 'A Stonedowner Artisan', 'fight_rounds': '1'}
+        # v2.0's isn't posted yet: not put on The Land's
+        res = self.client.post('/api/monster/', {**post, 'parent_area': 'The Land v2.0'}, format='json')
+        self.assertEqual(res.status_code, 404)
+        self.assertEqual(v1.fights.count(), 0)
+        # An area 3kpi doesn't know still finds it by name
+        self.client.post('/api/monster/', {**post, 'parent_area': 'Nowhere Known'}, format='json')
+        self.assertEqual(v1.fights.count(), 1)
+
+
 class DarkRoomTests(ApiTestBase):
     def test_dark_room_kept_and_description_not_wiped(self):
         self.auth()

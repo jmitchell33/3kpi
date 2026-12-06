@@ -483,7 +483,10 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         area = data.get('parent_area')
         mobs = models.Monster.objects.order_by('-id')
         in_area = mobs.filter(parent_area__name=area) if area else mobs
-        for found in (in_area.filter(short=short), in_area.filter(short__iexact=short), mobs.filter(short=short)):
+        # Another area's only when this one isn't known: The Land v2.0 has The Land's monsters by name, bigger
+        known_area = bool(area) and models.Area.objects.filter(name=area).exists()
+        anywhere = mobs.none() if known_area else mobs.filter(short=short)
+        for found in (in_area.filter(short=short), in_area.filter(short__iexact=short), anywhere):
             if found.exists():
                 return found.first()
         # The name the game uses in a fight, Vesperia for A very dark shadow, floating in the night air
