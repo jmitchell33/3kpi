@@ -578,6 +578,19 @@ def _room_details(data):
             if text:
                 entry[part] = text
         out.setdefault('nouns', {})[name.lower()] = entry
+    # The same search answer for three or more nouns is the room's, not theirs (You see the glowing pedestal,
+    # or Really, do you think that's such a good idea around here?): kept once, for the room
+    nouns_out = out.get('nouns', {})
+    counts = {}
+    for entry in nouns_out.values():
+        if entry.get('search'):
+            counts[entry['search']] = counts.get(entry['search'], 0) + 1
+    common = [text for text, n in counts.items() if n >= 3]
+    if common:
+        out['search'] = common[0]
+        for entry in nouns_out.values():
+            if entry.get('search') in common:
+                del entry['search']
     if revealed:
         out['revealed'] = [name for _, name in sorted(revealed) if name]
     return out
@@ -587,6 +600,8 @@ def _merge_room_details(old, new):
     """Nouns looked at again are replaced, others kept. Revealed items add up, each once."""
     merged = {'nouns': dict((old or {}).get('nouns', {})), 'revealed': list((old or {}).get('revealed', []))}
     merged['nouns'].update(new.get('nouns', {}))
+    if new.get('search') or (old or {}).get('search'):
+        merged['search'] = new.get('search') or old.get('search')
     for name in new.get('revealed', []):
         if name not in merged['revealed']:
             merged['revealed'].append(name)

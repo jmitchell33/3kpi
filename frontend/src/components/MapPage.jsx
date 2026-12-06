@@ -455,13 +455,14 @@ function SeenItem({ it }) {
 function RoomNouns({ details }) {
   const nouns = Object.entries(details?.nouns || {})
   const revealed = details?.revealed || []
-  if (!nouns.length && !revealed.length) return null
+  if (!nouns.length && !revealed.length && !details?.search) return null
   return (
     <div className="map-nouns">
       <div className="map-seen-title">Things here</div>
       {revealed.length > 0 && (
         <p className="map-revealed">Turned up after examining and searching: {revealed.join(', ')}</p>
       )}
+      {details?.search && <p className="map-noun-search">Searching anything here: {details.search}</p>}
       <dl>
         {nouns.map(([name, d]) => (
           <div key={name}>

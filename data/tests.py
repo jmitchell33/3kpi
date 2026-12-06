@@ -1369,3 +1369,19 @@ class MonsterEditTests(ApiTestBase):
         mob.refresh_from_db()
         self.assertEqual((mob.short, mob.notes, mob.parent_area_id), ('The Three of Hearts', 'Garden.', self.area.id))
 
+
+class RoomSearchAnswerTests(ApiTestBase):
+    def test_room_wide_search_answer(self):
+        self.auth()
+        data = {'roomID': '1234', 'parent_area': 'Mystic Forest'}
+        for n, noun in enumerate(('chamber', 'floor', 'walls', 'stars'), 1):
+            data[f'noun_{n}'] = noun
+            data[f'noun_{n}_look_1'] = f'The {noun}.'
+            data[f'noun_{n}_search_1'] = 'You see the glowing pedestal.'
+        data['noun_4_search_1'] = 'You find a star map!'
+        self.client.post('/api/room/', data, format='json')
+        d = models.Room.objects.get(roomID=1234).room_details
+        self.assertEqual(d['search'], 'You see the glowing pedestal.')
+        self.assertEqual(d['nouns']['floor'], {'look': 'The floor.'})
+        self.assertEqual(d['nouns']['stars']['search'], 'You find a star map!')
+
