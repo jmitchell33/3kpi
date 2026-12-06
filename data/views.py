@@ -2,7 +2,7 @@ import json
 import re
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q, Sum, Value
+from django.db.models import Count, F, Max, Min, Q, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -361,6 +361,16 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
 class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     serializer_class = serializers.MonsterSerializer
 
+    # The site's editor sends the area by name, see _found_by_name
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = _found_by_name(_payload(request))
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializers.MonsterSerializer(instance).data)
+
     # Every monster comes with how many rooms it's been seen in and how many times in all.
     # One monster (/api/monster/<id>/) also lists those rooms
     def get_queryset(self):
@@ -417,6 +427,15 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         return _result(mob, created=False)
 
 
+def _visited_by(area):
+    """{character: [vnums]} of the area's rooms each character has been in."""
+    out = {}
+    for name, vnum in (models.RoomVisit.objects.filter(room__parent_area=area, room__roomID__isnull=False)
+                       .values_list('character', 'room__roomID')):
+        out.setdefault(name, []).append(vnum)
+    return out
+
+
 class AreaDetail(viewsets.ModelViewSet):
     """Areas by name. ?search=words, ?mapped=1 for only those with rooms from the map."""
     serializer_class = serializers.AreaSerializer
@@ -431,8 +450,7 @@ class AreaDetail(viewsets.ModelViewSet):
         if self.request.query_params.get('counts'):
             areas = areas.annotate(
                 monsters=Count('area_monsters', distinct=True),
-                rooms_seen=Count('area_rooms', distinct=True,
-                                 filter=Q(area_rooms__monster_sightings__isnull=False) | Q(area_rooms__item_sightings__isnull=False)),
+                rooms_seen=Count('area_rooms', distinct=True, filter=Q(area_rooms__last_seen__isnull=False)),
             )
         return areas
 
@@ -473,8 +491,9 @@ class AreaDetail(viewsets.ModelViewSet):
                   .order_by('roomID')):
             details = r.room_details or {}
             nouns = len(details.get('nouns', {}))
-            if r.mobs or r.things or nouns:
-                rooms.append({'vnum': r.roomID, 'short': r.room_short, 'monsters': r.mobs, 'items': r.things, 'nouns': nouns})
+            if r.last_seen or r.mobs or r.things or nouns:
+                rooms.append({'vnum': r.roomID, 'short': r.room_short, 'monsters': r.mobs, 'items': r.things, 'nouns': nouns,
+                              'last_seen': r.last_seen})
             for name in details.get('revealed', []):
                 revealed.append({'name': name, 'vnum': r.roomID, 'room': r.room_short})
         return Response({
@@ -505,7 +524,31 @@ class AreaDetail(viewsets.ModelViewSet):
             'rooms': [{'vnum': v, 'name': n, 'flags': f, 'symbol': s, 'note': note, 'color': c} for v, n, f, s, note, c in rooms],
             'exits': [{'from': a, 'to': b, 'dir': d, 'name': name, 'out': b not in inside} for a, b, d, name in exits],
             'seen': {str(v): s for v, s in seen.items() if v is not None},
+            'visited': list(area.area_rooms.filter(last_seen__isnull=False, roomID__isnull=False).values_list('roomID', flat=True)),
+            'visited_by': _visited_by(area),
         })
+
+    @action(detail=False, methods=['get'])
+    def unseen(self, request):
+        """Areas with rooms on the map that 3kdb hasn't been in yet, most unseen first: for apiWalk."""
+        areas = (models.Area.objects.filter(room_count__gt=0)
+                 .annotate(seen=Count('area_rooms', distinct=True, filter=Q(area_rooms__last_seen__isnull=False)),
+                           first_unseen=Min('area_rooms__roomID', filter=Q(area_rooms__last_seen__isnull=True))))
+        out = [{'id': a.id, 'name': a.name, 'rooms': a.room_count, 'seen': a.seen, 'unseen': a.room_count - a.seen,
+                'first_unseen': a.first_unseen}
+               for a in areas if a.first_unseen is not None and a.room_count > a.seen]
+        out.sort(key=lambda a: (-a['unseen'], a['name']))
+        return Response(out)
+
+
+def _record_visit(room, character):
+    """The character the post came from has been in this room: a new visit, or one more."""
+    name = str(character or '').strip().lower()
+    if not name:
+        return
+    visit, created = models.RoomVisit.objects.get_or_create(room=room, character=name)
+    if not created:
+        models.RoomVisit.objects.filter(pk=visit.pk).update(times=F('times') + 1, last_seen=timezone.now())
 
 
 NOUN_KEY = re.compile(r'^noun_(\d+)$')
@@ -563,6 +606,16 @@ class RoomDetail(viewsets.ModelViewSet):
             rooms = rooms.filter(room_short__icontains=word)
         return rooms
 
+    @action(detail=False, methods=['get'], url_path=r'vnum/(?P<vnum>\d+)/unseen')
+    def unseen(self, request, vnum=None):
+        """The rooms of this room's area that 3kdb hasn't been in yet: for apiWalk."""
+        room = models.Room.objects.select_related('parent_area').filter(roomID=int(vnum)).first()
+        if room is None or room.parent_area is None:
+            raise NotFound('No room with that vnum, or it has no area.')
+        vnums = list(models.Room.objects.filter(parent_area=room.parent_area, last_seen__isnull=True, roomID__isnull=False)
+                     .order_by('roomID').values_list('roomID', flat=True))
+        return Response({'area': room.parent_area.name, 'area_id': room.parent_area_id, 'vnums': vnums})
+
     @action(detail=False, methods=['get'], url_path=r'vnum/(?P<vnum>\d+)')
     def vnum(self, request, vnum=None):
         room = (models.Room.objects.select_related('parent_area')
@@ -588,6 +641,9 @@ class RoomDetail(viewsets.ModelViewSet):
             try:
                 with transaction.atomic():
                     room = serializer.save()
+                    room.last_seen = timezone.now()
+                    room.save(update_fields=['last_seen'])
+                    _record_visit(room, data.get('character'))
                     if details:
                         room.room_details = _merge_room_details(room.room_details, details)
                         room.save(update_fields=['room_details'])
@@ -878,6 +934,17 @@ class CharacterDetail(viewsets.ViewSet):
 
         body = {'status': 'created' if created else 'updated', 'id': character.pk, 'parts': parts}
         return Response(body, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get'])
+    def visited(self, request, pk=None):
+        """The areas this character has been in, with how many of each area's rooms, most first."""
+        rows = (models.RoomVisit.objects.filter(character=str(pk).lower(), room__parent_area__isnull=False)
+                .values('room__parent_area', 'room__parent_area__name', 'room__parent_area__room_count')
+                .annotate(visited=Count('room', distinct=True), last=Max('last_seen')))
+        out = [{'area_id': r['room__parent_area'], 'area': r['room__parent_area__name'], 'visited': r['visited'],
+                'rooms': r['room__parent_area__room_count'] or r['visited'], 'last_seen': r['last']} for r in rows]
+        out.sort(key=lambda a: (-a['visited'], a['area']))
+        return Response(out)
 
     def retrieve(self, request, pk=None):
         eternal = models.Eternal_Powers.objects.filter(character__iexact=pk).first()

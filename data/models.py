@@ -153,6 +153,8 @@ class Room(models.Model):
     # What examining and searching the room's nouns turned up: {"nouns": {"statue": {"look": "...", "search": "..."}},
     # "revealed": ["A small key"]} for items that turned up on the floor after
     room_details = models.JSONField(default=dict, blank=True)
+    # When 3kdb last posted this room from the game. Empty for rooms only the map knows: not seen yet
+    last_seen = models.DateTimeField(null=True, blank=True, db_index=True)
 
     def __str__(self):
         return self.room_short
@@ -587,4 +589,16 @@ class ItemSighting(models.Model):
 
     def __str__(self):
         return f'{self.name} in {self.room_id}'
+
+
+class RoomVisit(models.Model):
+    """A character has been in a room: each room post from 3kdb names the character it came from."""
+    room = models.ForeignKey(Room, related_name='visits', on_delete=models.CASCADE)
+    character = models.CharField(max_length=100, db_index=True)
+    times = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['room', 'character'], name='one_visit_per_room_character')]
 

@@ -49,6 +49,7 @@ function sectionsFor(data) {
       render: () => (eternal
         ? <EternalPowersGrid row={eternal} />
         : <Empty>No eternal powers posted. Run apiPostEternal on this character.</Empty>) },
+    { id: 'visited', label: 'Visited', render: () => <Visited name={data.profile?.name || data.name} /> },
     { id: 'satchel', label: 'Crafting satchel', count: data.satchel.length, empty: !data.satchel.length,
       render: () => (data.satchel.length
         ? <SatchelTable rows={data.satchel} />
@@ -137,3 +138,33 @@ export default function CharacterPage({ name }) {
     </div>
   )
 }
+// The areas this character has been in, with how many of each area's rooms
+function Visited({ name }) {
+  const [areas, setAreas] = useState(null)
+  useEffect(() => {
+    fetchJson(`/api/characters/${encodeURIComponent(name)}/visited/`).then(setAreas).catch(() => setAreas([]))
+  }, [name])
+  if (!areas) return <p className="status-loading">Loading…</p>
+  if (!areas.length) return <Empty>No rooms posted from this character yet. apiAuto or apiWalk post each room you go in.</Empty>
+  return (
+    <>
+      <h3 className="sub-title">Areas visited <span className="section-note">{areas.length}</span></h3>
+      <div className="table-wrap">
+        <table className="satchel">
+          <thead><tr><th className="col-text">Area</th><th className="col-num">Rooms visited</th><th className="col-num">Of</th><th className="col-num">%</th></tr></thead>
+          <tbody>
+            {areas.map(a => (
+              <tr key={a.area_id}>
+                <td className="col-text"><Link to={`/area/${a.area_id}`}>{a.area}</Link></td>
+                <td className="col-num">{a.visited}</td>
+                <td className="col-num">{a.rooms}</td>
+                <td className="col-num">{a.rooms ? Math.round((100 * a.visited) / a.rooms) : 0}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+

@@ -112,6 +112,8 @@ export default function MapPage({ path = '', fixedArea }) {
   const [floor, setFloor] = useState(0)
   const [room, setRoom] = useState(null)
   const [zoom, setZoom] = useState(1)
+  // Whose visits to show: '' for anyone's. Rooms nobody (or not that character) has been in are dimmed
+  const [visitor, setVisitor] = useState('')
   const [error, setError] = useState(null)
   const scroller = useRef(null)
   const areaList = useRef(null)
@@ -264,6 +266,12 @@ export default function MapPage({ path = '', fixedArea }) {
           <span className="map-panel-title">{map ? map.area.name : areaId ? 'Loading…' : 'Pick an area'}</span>
           {map && <span className="section-note">{map.rooms.length} rooms</span>}
           {map && !fixedArea && <Link to={`/area/${map.area.id}`} className="section-note">everything seen here →</Link>}
+          {map && (
+            <select className="map-visitor" value={visitor} onChange={e => setVisitor(e.target.value)} aria-label="Visited by">
+              <option value="">Visited by anyone</option>
+              {Object.keys(map.visited_by || {}).sort().map(c => <option key={c} value={c}>Visited by {c}</option>)}
+            </select>
+          )}
           <span className="map-zoom">
             <button onClick={() => setZoom(z => Math.max(0.3, +(z - 0.2).toFixed(1)))} aria-label="Zoom out">−</button>
             <span>{Math.round(zoom * 100)}%</span>
@@ -273,7 +281,7 @@ export default function MapPage({ path = '', fixedArea }) {
         {error && <p className="status-error">{error}</p>}
         <div className="map-scroll" ref={scroller}>
           {drawn && <Floor map={map} drawn={drawn} byVnum={byVnum} floor={floor} selected={selected} zoom={zoom}
-            onPick={setSelected} />}
+            onPick={setSelected} visited={new Set(visitor ? (map.visited_by?.[visitor] || []) : (map.visited || []))} />}
           {!areaId && <p className="room-empty map-hint">Pick an area on the left, or search for one.</p>}
         </div>
       </section>
@@ -310,7 +318,7 @@ export default function MapPage({ path = '', fixedArea }) {
   )
 }
 
-function Floor({ map, drawn, byVnum, floor, selected, zoom, onPick }) {
+function Floor({ map, drawn, byVnum, floor, selected, zoom, onPick, visited }) {
   const { pos, from } = drawn
   const rooms = map.rooms.filter(r => pos.get(r.vnum)?.z === floor)
   if (!rooms.length) return null
@@ -354,7 +362,8 @@ function Floor({ map, drawn, byVnum, floor, selected, zoom, onPick }) {
         const seen = map.seen?.[r.vnum]
         const w = (sym.length + 2) * 8.4 + 6
         return (
-          <g key={r.vnum} className={`map-room${isHere ? ' map-here' : ''}`} transform={`translate(${cx(p)},${cy(p)})`}
+          <g key={r.vnum} className={`map-room${isHere ? ' map-here' : ''}${visited && !visited.has(r.vnum) ? ' map-unvisited' : ''}`}
+            transform={`translate(${cx(p)},${cy(p)})`}
             onClick={() => onPick(r.vnum)}>
             <title>{r.name} [{r.vnum}]{r.note ? ` · ${r.note}` : ''}</title>
             <rect x={-w / 2} y={-12} width={w} height={24} rx={3} />
@@ -397,6 +406,11 @@ function RoomInfo({ room, vnum, areaName, onGo }) {
           ))}
         </dd></div>
         <div><dt>Notes</dt><dd>{room.room_note || '–'}</dd></div>
+        <div><dt>Visited by</dt><dd>
+          {room.visits?.length
+            ? room.visits.map(v => `${v.character}${v.times > 1 ? ` ×${v.times}` : ''}`).join(', ')
+            : <span className="section-note">nobody yet</span>}
+        </dd></div>
       </dl>
       {(room.monsters.length > 0 || room.items.length > 0) && (
         <div className="map-seen">

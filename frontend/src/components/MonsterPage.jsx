@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { fetchJson } from '../api'
-import { Link } from '../router'
+import { Link, navigate } from '../router'
+import { useAuth } from '../auth'
 import PreviewLink from './Preview'
 
 // One monster: what it looks like, a bard's lore of it, where it's been seen and what it carried
 export default function MonsterPage({ id }) {
   const [mob, setMob] = useState(undefined)
   const [error, setError] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const { me, send } = useAuth()
 
   useEffect(() => {
     setMob(undefined)
@@ -32,6 +35,16 @@ export default function MonsterPage({ id }) {
     <div className="page">
       <Link to="/monsters" className="back-link">← all monsters</Link>
       <h1 className="page-title">{mob.short}</h1>
+      {me?.is_staff && !editing && (
+        <div className="staff-bar">
+          <button type="button" className="button" onClick={() => setEditing(true)}>Edit</button>
+          <button type="button" className="button button-danger" onClick={async () => {
+            if (!window.confirm(`Delete monster #${mob.id}, ${mob.short}? Its sightings go with it. This can't be undone.`)) return
+            try { await send('DELETE', `/api/monster/${mob.id}/`); navigate('/monsters') } catch (e) { setError(e.message) }
+          }}>Delete</button>
+        </div>
+      )}
+      {editing && <MonsterEditor mob={mob} send={send} onDone={saved => { setEditing(false); if (saved) setMob(saved) }} />}
       <p className="section-note">
         {mob.area || 'Area unknown'} · seen {mob.times_seen}× in {mob.rooms_seen} room{mob.rooms_seen === 1 ? '' : 's'}
       </p>
@@ -133,3 +146,36 @@ function ThoughtWave({ ev }) {
     </section>
   )
 }
+// The name, description, notes and area of a monster, for staff
+function MonsterEditor({ mob, send, onDone }) {
+  const [form, setForm] = useState({ short: mob.short, description: mob.description || '', notes: mob.notes || '', area_name: mob.area || '' })
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }))
+  async function save(e) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await send('PATCH', `/api/monster/${mob.id}/`, form)
+      onDone(await fetchJson(`/api/monster/${mob.id}/`))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="section monster-editor" onSubmit={save}>
+      <label>Name<input className="search" value={form.short} onChange={set('short')} required /></label>
+      <label>Area<input className="search" value={form.area_name} onChange={set('area_name')} /></label>
+      <label>Description<textarea className="search" value={form.description} onChange={set('description')} /></label>
+      <label>Notes<textarea className="search" value={form.notes} onChange={set('notes')} /></label>
+      {error && <p className="status-error">{error}</p>}
+      <div className="staff-bar">
+        <button type="submit" className="button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="button" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+

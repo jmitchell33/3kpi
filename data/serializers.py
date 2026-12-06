@@ -155,16 +155,21 @@ class RoomPageSerializer(serializers.ModelSerializer):
     exits = RoomExitSerializer(many=True, read_only=True)
     monsters = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
+    visits = serializers.SerializerMethodField()
 
     class Meta:
         model = Room
         fields = ('id', 'roomID', 'parent_area', 'area', 'room_short', 'room_long', 'room_note', 'room_data',
-                  'room_symbol', 'room_color', 'room_flags', 'room_details', 'exits', 'monsters', 'items')
+                  'room_symbol', 'room_color', 'room_flags', 'room_details', 'exits', 'monsters', 'items', 'visits')
 
     @staticmethod
     def _seen(sighting):
         return {'name': sighting.name, 'type': sighting.item_type, 'item': sighting.item_id,
                 'times_seen': sighting.times_seen, 'last_seen': sighting.last_seen}
+
+    def get_visits(self, room):
+        return [{'character': v.character, 'times': v.times, 'last_seen': v.last_seen}
+                for v in room.visits.order_by('-last_seen')]
 
     def get_monsters(self, room):
         """The monsters seen here, most often seen first, each with what it was seen carrying here."""

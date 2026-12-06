@@ -1317,8 +1317,55 @@ class AreaSummaryTests(ApiTestBase):
         waddle = s['items'][0]
         self.assertEqual((waddle['name'], waddle['times_seen'], waddle['rooms'], waddle['carried_by'], waddle['on_floor']),
                          ('A waddle', 2, 1, ['A fat turkey'], True))
-        self.assertEqual(s['rooms'][0], {'vnum': 1234, 'short': 'A clearing', 'monsters': 1, 'items': 2, 'nouns': 1})
+        self.assertEqual({k: v for k, v in s['rooms'][0].items() if k != 'last_seen'},
+                         {'vnum': 1234, 'short': 'A clearing', 'monsters': 1, 'items': 2, 'nouns': 1})
         self.assertEqual(s['revealed'], [{'name': 'A key', 'vnum': 1234, 'room': 'A clearing'}])
         listed = self.client.get('/api/area/?counts=1&search=mystic').data['results'][0]
         self.assertEqual((listed['monsters'], listed['rooms_seen']), (1, 1))
+
+
+class UnseenTests(ApiTestBase):
+    def test_unseen(self):
+        from data import map_import
+        map_import.load(MapImportTests.MAP, log=lambda *a: None)
+        pinnacle = models.Area.objects.get(name='Pinnacle')
+        self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['vnums'], [1, 2])
+        self.auth()
+        self.client.post('/api/room/', {'roomID': '1', 'parent_area': 'Pinnacle'}, format='json')
+        self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['vnums'], [2])
+        areas = {a['name']: a for a in self.client.get('/api/area/unseen/').data}
+        self.assertEqual((areas['Pinnacle']['seen'], areas['Pinnacle']['unseen'], areas['Pinnacle']['first_unseen']), (1, 1, 2))
+        self.assertEqual(self.client.get(f'/api/area/{pinnacle.id}/map/').data['visited'], [1])
+        listed = self.client.get('/api/area/?counts=1&search=pinnacle').data['results'][0]
+        self.assertEqual(listed['rooms_seen'], 1)
+
+
+class VisitTests(ApiTestBase):
+    def test_visits(self):
+        from data import map_import
+        map_import.load(MapImportTests.MAP, log=lambda *a: None)
+        self.auth()
+        for who in ('byron', 'Byron', 'toren'):
+            self.client.post('/api/room/', {'roomID': '1', 'parent_area': 'Pinnacle', 'character': who}, format='json')
+        self.client.post('/api/room/', {'roomID': '2', 'parent_area': 'Pinnacle', 'character': 'byron'}, format='json')
+        page = self.client.get('/api/room/vnum/1/').data
+        self.assertEqual(sorted((v['character'], v['times']) for v in page['visits']), [('byron', 2), ('toren', 1)])
+        pinnacle = models.Area.objects.get(name='Pinnacle')
+        by = self.client.get(f'/api/area/{pinnacle.id}/map/').data['visited_by']
+        self.assertEqual((sorted(by['byron']), by['toren']), ([1, 2], [1]))
+        areas = self.client.get('/api/characters/byron/visited/').data
+        self.assertEqual([(a['area'], a['visited'], a['rooms']) for a in areas], [('Pinnacle', 2, 2)])
+
+
+class MonsterEditTests(ApiTestBase):
+    def test_staff_edit(self):
+        mob = models.Monster.objects.create(short='The 3 of Hearts', parent_area=self.area, description='A card.')
+        self.user.is_staff = True
+        self.user.save()
+        self.client.force_login(self.user)
+        res = self.client.patch(f'/api/monster/{mob.id}/', {'short': 'The Three of Hearts', 'notes': 'Garden.',
+                                                           'area_name': 'Mystic Forest'}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        mob.refresh_from_db()
+        self.assertEqual((mob.short, mob.notes, mob.parent_area_id), ('The Three of Hearts', 'Garden.', self.area.id))
 

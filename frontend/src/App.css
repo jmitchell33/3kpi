@@ -695,4 +695,11 @@ button:disabled { opacity: 0.3; cursor: default; }
 .map-noun-search { color: var(--exit); margin-top: 0.15rem; }
 .map-revealed { color: #f5c26b; }
 .map-page.map-embedded { grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: 56vh auto; grid-template-areas: "view view" "nav room"; }
+.map-room.map-unvisited { opacity: 0.35; }
+.map-room.map-unvisited.map-here { opacity: 1; }
+.map-visitor { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 0.8rem; padding: 0.1rem 0.3rem; }
+.staff-bar { display: flex; gap: 0.5rem; }
+.monster-editor { display: flex; flex-direction: column; gap: 0.5rem; }
+.monster-editor label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--text-muted); }
+.monster-editor textarea { min-height: 6rem; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 
