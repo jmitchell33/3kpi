@@ -184,6 +184,9 @@ class Monster(models.Model):
     size = models.IntegerField(blank=True, null=True)
     notes = models.TextField(blank=True)
     scaler = models.IntegerField(blank=True, null=True)
+    # The name the game calls it in a fight (You hit Vesperia 4 times ...), seen when its short didn't
+    # give a word to attack it by. Not part of what makes it this monster
+    short_name = models.CharField(max_length=100, blank=True)
     # A bard's lore of it: {"race", "threat", "alignment", "inventory", "enhancements": [[label, value]],
     # "lines": [as the game shows them]}. Not part of what makes it this monster
     lore = models.JSONField(default=dict, blank=True)

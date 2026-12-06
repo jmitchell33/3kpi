@@ -46,7 +46,7 @@ export default function MonsterPage({ id }) {
       )}
       {editing && <MonsterEditor mob={mob} send={send} onDone={saved => { setEditing(false); if (saved) setMob(saved) }} />}
       <p className="section-note">
-        {mob.area || 'Area unknown'} · seen {mob.times_seen}× in {mob.rooms_seen} room{mob.rooms_seen === 1 ? '' : 's'}
+        {mob.area || 'Area unknown'}{mob.short_name ? <> · called {mob.short_name} in a fight</> : null} · seen {mob.times_seen}× in {mob.rooms_seen} room{mob.rooms_seen === 1 ? '' : 's'}
       </p>
 
       <section className="section">

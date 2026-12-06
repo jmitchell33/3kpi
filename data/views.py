@@ -447,6 +447,11 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         for found in (in_area.filter(short=short), in_area.filter(short__iexact=short), mobs.filter(short=short)):
             if found.exists():
                 return found.first()
+        # The name the game uses in a fight, Vesperia for A very dark shadow, floating in the night air
+        if short:
+            found = in_area.filter(short_name__iexact=short)
+            if found.exists():
+                return found.first()
         key = re.sub(r'^(a|an|the)\s+', '', short.lower())
         if len(key) >= 3:
             loose = [m for m in in_area[:500] if key in m.short.lower()]
@@ -475,6 +480,11 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             xp=number('xp'), gxp=number('gxp'), coins=number('coins'), monster_class=number('class'),
             attacks_melee=number('attacks_melee'), attacks_special=number('attacks_special'), dodges=number('dodges'),
         )
+        # The name the game called it by in the fight, when 3kdb could tell which monster that was
+        short_name = ' '.join(str(data.get('fight_short_name', '')).split())[:100]
+        if short_name and short_name != mob.short_name:
+            mob.short_name = short_name
+            mob.save(update_fields=['short_name'])
         return _result(fight, created=True)
 
     def _thought_wave(self, data, tw_lines):

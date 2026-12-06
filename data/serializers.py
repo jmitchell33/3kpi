@@ -75,7 +75,7 @@ class MonsterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Monster
-        fields = ('id', 'parent_area', 'parent_room', 'short', 'description', 'size', 'notes', 'scaler',
+        fields = ('id', 'parent_area', 'parent_room', 'short', 'short_name', 'description', 'size', 'notes', 'scaler',
                   'rooms_seen', 'times_seen', 'area_name', 'threat')
 
     def get_threat(self, mob):

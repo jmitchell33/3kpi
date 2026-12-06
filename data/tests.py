@@ -1423,3 +1423,16 @@ class FightTests(ApiTestBase):
         self.assertEqual(f['recent'][0]['character'], 'byron')
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
+    def test_short_name_kept_and_found_by(self):
+        mob = models.Monster.objects.create(short='A very dark shadow, floating in the night air',
+                                            parent_area=self.area, description='Dark.')
+        self.auth()
+        post = {'parent_area': 'Mystic Forest', 'character': 'Byron', 'fight_rounds': '3'}
+        self.client.post('/api/monster/', {**post, 'short': mob.short, 'fight_short_name': 'Vesperia'}, format='json')
+        mob.refresh_from_db()
+        self.assertEqual(mob.short_name, 'Vesperia')
+        # A later kill posted under the name the death line gave goes on it too
+        self.assertEqual(self.client.post('/api/monster/', {**post, 'short': 'Vesperia'}, format='json').status_code, 201)
+        self.assertEqual(models.MonsterFight.objects.filter(monster=mob).count(), 2)
+        self.assertEqual(self.client.get(f'/api/monster/{mob.id}/').data['short_name'], 'Vesperia')
+
