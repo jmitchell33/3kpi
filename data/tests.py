@@ -1435,6 +1435,18 @@ class FightTests(ApiTestBase):
         self.assertEqual(f['recent'][0]['character'], 'byron')
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
+    def test_list_has_fight_numbers(self):
+        mob = models.Monster.objects.create(short='A goose', parent_area=self.area, description='Honk.',
+                                            lore={'race': 'goose', 'alignment': 'evil', 'threat': 'easy'})
+        for coins, xp in ((10, 100), (30, 300)):
+            models.MonsterFight.objects.create(monster=mob, coins=coins, xp=xp, rounds=2, monster_class=5000)
+        models.MonsterSighting.objects.create(monster=mob, room=self.room, times_seen=4)
+        models.ItemSighting.objects.create(room=self.room, monster=mob, name='A feather', name_key='feather')
+        row = next(m for m in self.client.get('/api/monster/?search=goose').data['results'])
+        self.assertEqual((row['kills'], row['coins_avg'], row['coins_max'], row['class_max'], row['xp_avg'], row['xp_max'],
+                          row['rounds_avg'], row['times_seen'], row['items_carried'], row['race'], row['alignment']),
+                         (2, 20, 30, 5000, 200, 300, 2.0, 4, 1, 'goose', 'evil'))
+
     def test_died_before_examined(self):
         self.auth()
         base = {'parent_area': 'Mystic Forest', 'roomID': '1234', 'short': 'A skeleton', 'size': 0, 'scaler': 0, 'notes': 'None'}

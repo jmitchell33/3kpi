@@ -121,14 +121,56 @@ class MonsterSerializer(serializers.ModelSerializer):
     times_seen = serializers.IntegerField(read_only=True)
     area_name = serializers.CharField(source='parent_area.name', default=None, read_only=True)
     threat = serializers.SerializerMethodField()
+    race = serializers.SerializerMethodField()
+    alignment = serializers.SerializerMethodField()
+    # From its fights (see MonsterViewSet.get_queryset): kills, coins, class, xp, rounds and damage. Averages are rounded
+    kills = serializers.IntegerField(read_only=True, default=0)
+    coins_avg = serializers.SerializerMethodField()
+    coins_max = serializers.IntegerField(read_only=True, default=None)
+    class_max = serializers.IntegerField(read_only=True, default=None)
+    xp_avg = serializers.SerializerMethodField()
+    xp_max = serializers.IntegerField(read_only=True, default=None)
+    rounds_avg = serializers.SerializerMethodField()
+    damage_dealt_avg = serializers.SerializerMethodField()
+    damage_received_avg = serializers.SerializerMethodField()
+    # How many different things it's been seen carrying
+    items_carried = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Monster
         fields = ('id', 'parent_area', 'parent_room', 'short', 'short_name', 'description', 'size', 'notes', 'scaler',
-                  'rooms_seen', 'times_seen', 'area_name', 'threat')
+                  'rooms_seen', 'times_seen', 'area_name', 'threat', 'race', 'alignment', 'kills', 'coins_avg',
+                  'coins_max', 'class_max', 'xp_avg', 'xp_max', 'rounds_avg', 'damage_dealt_avg', 'damage_received_avg',
+                  'items_carried')
 
     def get_threat(self, mob):
         return (mob.lore or {}).get('threat')
+
+    def get_race(self, mob):
+        return (mob.lore or {}).get('race')
+
+    def get_alignment(self, mob):
+        return (mob.lore or {}).get('alignment')
+
+    @staticmethod
+    def _rounded(mob, key, places=0):
+        v = getattr(mob, key, None)
+        return None if v is None else round(v, places) if places else round(v)
+
+    def get_coins_avg(self, mob):
+        return self._rounded(mob, 'coins_avg')
+
+    def get_xp_avg(self, mob):
+        return self._rounded(mob, 'xp_avg')
+
+    def get_rounds_avg(self, mob):
+        return self._rounded(mob, 'rounds_avg', 1)
+
+    def get_damage_dealt_avg(self, mob):
+        return self._rounded(mob, 'damage_dealt_avg')
+
+    def get_damage_received_avg(self, mob):
+        return self._rounded(mob, 'damage_received_avg')
 
 
 class MonsterDetailSerializer(MonsterSerializer):

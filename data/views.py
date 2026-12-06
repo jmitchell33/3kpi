@@ -2,7 +2,8 @@ import json
 import re
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Max, Min, Q, Sum, Value
+from django.db.models import BigIntegerField, FloatField, IntegerField
+from django.db.models import Avg, Count, F, Max, Min, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -396,9 +397,23 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
     # Every monster comes with how many rooms it's been seen in and how many times in all.
     # One monster (/api/monster/<id>/) also lists those rooms
     def get_queryset(self):
+        # Its fights, each worked out on its own: joined with the sightings, the sums would be counted over again
+        def fights(fn, field, out=BigIntegerField()):
+            return Subquery(models.MonsterFight.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
+                            .annotate(v=fn(field)).values('v')[:1], output_field=out)
+        carried = Subquery(models.ItemSighting.objects.filter(monster=OuterRef('pk')).order_by().values('monster')
+                           .annotate(v=Count('name_key', distinct=True)).values('v')[:1], output_field=IntegerField())
         mobs = models.Monster.objects.select_related('parent_area').annotate(
             rooms_seen=Count('sightings', distinct=True),
             times_seen=Coalesce(Sum('sightings__times_seen'), 0),
+            kills=Coalesce(fights(Count, 'id', IntegerField()), 0),
+            coins_avg=fights(Avg, 'coins', FloatField()), coins_max=fights(Max, 'coins'),
+            class_max=fights(Max, 'monster_class'),
+            xp_avg=fights(Avg, 'xp', FloatField()), xp_max=fights(Max, 'xp'),
+            rounds_avg=fights(Avg, 'rounds', FloatField()),
+            damage_dealt_avg=fights(Avg, 'damage_dealt', FloatField()),
+            damage_received_avg=fights(Avg, 'damage_received', FloatField()),
+            items_carried=Coalesce(carried, 0),
         ).order_by('id')
         # ?search=words in the name, ?area=<id>
         for word in self.request.query_params.get('search', '').split():
