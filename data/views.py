@@ -2,7 +2,7 @@ import json
 import re
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Sum, Value
+from django.db.models import Count, F, Q, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -427,7 +427,60 @@ class AreaDetail(viewsets.ModelViewSet):
             areas = areas.filter(name__icontains=word)
         if self.request.query_params.get('mapped'):
             areas = areas.filter(room_count__gt=0)
+        # How much has been seen in each: its monsters, and rooms with something posted from them
+        if self.request.query_params.get('counts'):
+            areas = areas.annotate(
+                monsters=Count('area_monsters', distinct=True),
+                rooms_seen=Count('area_rooms', distinct=True,
+                                 filter=Q(area_rooms__monster_sightings__isnull=False) | Q(area_rooms__item_sightings__isnull=False)),
+            )
         return areas
+
+    @action(detail=True, methods=['get'])
+    def summary(self, request, pk=None):
+        """Everything seen in the area: its monsters, the items seen in its rooms (on the floor or carried),
+        its rooms with what's been found in them, and items that turned up after examining and searching."""
+        area = self.get_object()
+        mobs = (models.Monster.objects.filter(parent_area=area)
+                .annotate(rooms_seen=Count('sightings', distinct=True), times_seen=Coalesce(Sum('sightings__times_seen'), 0))
+                .order_by('short'))
+        monsters = []
+        for m in mobs:
+            lore = m.lore or {}
+            seen = lore.get('seen', {})
+            monsters.append({
+                'id': m.id, 'short': m.short, 'rooms_seen': m.rooms_seen, 'times_seen': m.times_seen,
+                'threat': ', '.join(seen.get('threat', [])) or lore.get('threat'),
+                'aggressive': ', '.join(seen.get('aggressive', [])) or lore.get('aggressive') or ('no' if lore.get('lines') else None),
+                'weakest': (m.evaluation or {}).get('weakest'),
+            })
+        items = {}
+        for s in (models.ItemSighting.objects.filter(room__parent_area=area)
+                  .select_related('room', 'monster').order_by('name_key')):
+            one = items.setdefault(s.name_key, {'name': s.name, 'item': s.item_id, 'times_seen': 0, 'rooms': set(),
+                                                'carried_by': set(), 'on_floor': False})
+            one['times_seen'] += s.times_seen
+            one['rooms'].add(s.room.roomID)
+            one['item'] = one['item'] or s.item_id
+            if s.monster_id:
+                one['carried_by'].add(s.monster.short)
+            else:
+                one['on_floor'] = True
+        item_rows = [{**v, 'rooms': len(v['rooms']), 'carried_by': sorted(v['carried_by'])} for v in items.values()]
+        rooms, revealed = [], []
+        for r in (models.Room.objects.filter(parent_area=area, roomID__isnull=False)
+                  .annotate(mobs=Count('monster_sightings', distinct=True), things=Count('item_sightings', distinct=True))
+                  .order_by('roomID')):
+            details = r.room_details or {}
+            nouns = len(details.get('nouns', {}))
+            if r.mobs or r.things or nouns:
+                rooms.append({'vnum': r.roomID, 'short': r.room_short, 'monsters': r.mobs, 'items': r.things, 'nouns': nouns})
+            for name in details.get('revealed', []):
+                revealed.append({'name': name, 'vnum': r.roomID, 'room': r.room_short})
+        return Response({
+            'area': serializers.AreaSerializer(area).data,
+            'monsters': monsters, 'items': item_rows, 'rooms': rooms, 'revealed': revealed,
+        })
 
     @action(detail=True, methods=['get'])
     def map(self, request, pk=None):

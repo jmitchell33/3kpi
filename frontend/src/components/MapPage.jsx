@@ -101,8 +101,9 @@ function readAddress(path) {
   return { area: q.get('area') || '', room: q.get('room') || '' }
 }
 
-export default function MapPage({ path }) {
-  const wanted = readAddress(path)
+// fixedArea: drawn inside an area's page, for that area only, with no area list and the address left alone
+export default function MapPage({ path = '', fixedArea }) {
+  const wanted = fixedArea ? { area: String(fixedArea), room: readAddress(path).room } : readAddress(path)
   const [areas, setAreas] = useState(null)
   const [search, setSearch] = useState('')
   const [areaId, setAreaId] = useState(wanted.area)
@@ -123,8 +124,9 @@ export default function MapPage({ path }) {
   }, [path])
 
   useEffect(() => {
+    if (fixedArea) return
     fetchAllPages('/api/area/?mapped=1&page_size=500').then(setAreas).catch(e => setError(e.message))
-  }, [])
+  }, [fixedArea])
 
   // A room asked for without its area: look the area up
   useEffect(() => {
@@ -157,7 +159,7 @@ export default function MapPage({ path }) {
 
   // Keep the address on the room, without adding a history step per move
   useEffect(() => {
-    if (!areaId) return
+    if (!areaId || fixedArea) return
     const want = `/map?area=${areaId}${selected ? `&room=${selected}` : ''}`
     if (window.location.pathname + window.location.search !== want) window.history.replaceState({}, '', want)
   }, [areaId, selected])
@@ -241,8 +243,8 @@ export default function MapPage({ path }) {
   }
 
   return (
-    <div className="map-page">
-      <aside className="map-panel map-areas">
+    <div className={`map-page${fixedArea ? ' map-embedded' : ''}`}>
+      {!fixedArea && <aside className="map-panel map-areas">
         <div className="map-panel-title">Areas found ({areas ? areas.length : '…'})</div>
         <input className="search" type="search" placeholder="Search areas" value={search}
           onChange={e => setSearch(e.target.value)} aria-label="Search areas" />
@@ -255,12 +257,13 @@ export default function MapPage({ path }) {
             </li>
           ))}
         </ul>
-      </aside>
+      </aside>}
 
       <section className="map-panel map-view">
         <div className="map-view-tools">
           <span className="map-panel-title">{map ? map.area.name : areaId ? 'Loading…' : 'Pick an area'}</span>
           {map && <span className="section-note">{map.rooms.length} rooms</span>}
+          {map && !fixedArea && <Link to={`/area/${map.area.id}`} className="section-note">everything seen here →</Link>}
           <span className="map-zoom">
             <button onClick={() => setZoom(z => Math.max(0.3, +(z - 0.2).toFixed(1)))} aria-label="Zoom out">−</button>
             <span>{Math.round(zoom * 100)}%</span>

@@ -694,4 +694,5 @@ button:disabled { opacity: 0.3; cursor: default; }
 .map-noun-text { display: block; white-space: pre-wrap; }
 .map-noun-search { color: var(--exit); margin-top: 0.15rem; }
 .map-revealed { color: #f5c26b; }
+.map-page.map-embedded { grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: 56vh auto; grid-template-areas: "view view" "nav room"; }
 

@@ -1301,3 +1301,24 @@ class RoomNounTests(ApiTestBase):
         page = self.client.get('/api/room/vnum/1234/').data
         self.assertEqual(page['room_details']['revealed'], ['A small key'])
 
+
+class AreaSummaryTests(ApiTestBase):
+    def test_summary(self):
+        self.auth()
+        self.client.post('/api/monster/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A fat turkey',
+                                           'description': 'Fat.'}, format='json')
+        self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A waddle',
+                                        'monster_short': 'A fat turkey'}, format='json')
+        self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A waddle {2}'}, format='json')
+        self.client.post('/api/room/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'noun_1': 'statue',
+                                        'noun_1_look_1': 'Old.', 'revealed_1': 'A key'}, format='json')
+        s = self.client.get(f'/api/area/{self.area.id}/summary/').data
+        self.assertEqual([m['short'] for m in s['monsters']], ['A fat turkey'])
+        waddle = s['items'][0]
+        self.assertEqual((waddle['name'], waddle['times_seen'], waddle['rooms'], waddle['carried_by'], waddle['on_floor']),
+                         ('A waddle', 2, 1, ['A fat turkey'], True))
+        self.assertEqual(s['rooms'][0], {'vnum': 1234, 'short': 'A clearing', 'monsters': 1, 'items': 2, 'nouns': 1})
+        self.assertEqual(s['revealed'], [{'name': 'A key', 'vnum': 1234, 'room': 'A clearing'}])
+        listed = self.client.get('/api/area/?counts=1&search=mystic').data['results'][0]
+        self.assertEqual((listed['monsters'], listed['rooms_seen']), (1, 1))
+

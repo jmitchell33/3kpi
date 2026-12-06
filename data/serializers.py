@@ -42,9 +42,13 @@ class ItemDetailSerializer(ItemSerializer):
 
 
 class AreaSerializer(serializers.ModelSerializer):
+    # With ?counts=1: monsters posted from it and rooms with something seen in them
+    monsters = serializers.IntegerField(read_only=True, required=False)
+    rooms_seen = serializers.IntegerField(read_only=True, required=False)
+
     class Meta:
         model = Area
-        fields = ('id', 'name', 'realm', 'dungeon', 'wizard', 'room_count')
+        fields = ('id', 'name', 'realm', 'dungeon', 'wizard', 'room_count', 'monsters', 'rooms_seen')
 
 class RoomSerializer(serializers.ModelSerializer):
     class Meta:
