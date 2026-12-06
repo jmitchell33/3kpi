@@ -660,6 +660,17 @@ class ItemExamineLoreTests(ApiTestBase):
         self.assertEqual((first.status_code, again.status_code, first.data['id']), (201, 200, again.data['id']))
         self.assertEqual(models.Item.objects.get().kind, 'mace')
 
+    def test_examine_fills_in_the_lore_only_item(self):
+        # A bard's lore of what a monster carried, then the item looted and examined after the kill
+        self.auth()
+        first = self.client.post('/api/item/', {'short': 'Rod of Lordly Might', **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual(models.Item.objects.get().description, '')
+        again = self.client.post('/api/item/', {**self.lines('exa', self.EXA), **self.lines('lore', self.LORE)}, format='json')
+        self.assertEqual(again.data['id'], first.data['id'])
+        item = models.Item.objects.get()
+        self.assertTrue(item.description.startswith('You hold within'))
+        self.assertEqual(item.kind, 'mace')
+
     def test_armour(self):
         self.auth()
         res = self.client.post('/api/item/', self.lines('exa', self.GLOVES), format='json')

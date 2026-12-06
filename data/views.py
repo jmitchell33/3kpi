@@ -332,6 +332,24 @@ class ItemDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
                         stored.save(update_fields=changed)
                     return _result(stored, created=False)
         warnings = _resolve_parents(data, monster=True)
+        # An examine of an item stored with no description yet (a bard's lore of what a monster carried,
+        # then the item looted and examined after the kill): it fills that one in rather than making a copy
+        if exa and data.get('description'):
+            key = item_parse_key(data.get('short', ''))
+            blank = next((i for i in models.Item.objects.filter(description='').order_by('id')
+                          if item_match.normalize(i.short) == key), None)
+            if blank is not None:
+                serializer = self.get_serializer(blank, data=data, partial=True)
+                serializer.is_valid(raise_exception=True)
+                try:
+                    with transaction.atomic():
+                        item = serializer.save()
+                except IntegrityError:
+                    # The filled-in one is the same as an item already stored: that one is kept
+                    pass
+                else:
+                    models.ItemSighting.objects.filter(item__isnull=True, name_key=key).update(item=item)
+                    return _result(item, created=False, warnings=warnings)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         item, created = _save_or_merge(serializer, models.Item)
