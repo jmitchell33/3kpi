@@ -123,6 +123,8 @@ def _save_or_merge(serializer, model, keep_area=False):
 TALKS_TO_YOU = re.compile(r'(?<![a-z])(you|your|yours)(?![a-z])', re.IGNORECASE)
 # The game answering a command, not a thing: Hmm... There does not appear to be a corpse here., There is no coins here.
 GAME_REPLY = re.compile(r'^(hmm\.\.\.|there (is|are) no |there does not appear|whom do you wish|what\?$)', re.IGNORECASE)
+# Money on the floor, A small pile of gold coins, A single gold coin: not an item
+GOLD = re.compile(r'\bgold coins?$', re.IGNORECASE)
 ITEM_COUNT = re.compile(r'\s*[{\[]\d+[}\]]$')
 SIGHTING_FIELDS = {'short', 'type', 'roomID', 'parent_area', 'monster_short'}
 
@@ -151,6 +153,8 @@ def _item_sighting(data):
         return Response({'status': 'ignored', 'detail': 'Not an item: it talks to you.'}, status=status.HTTP_200_OK)
     if GAME_REPLY.search(name):
         return Response({'status': 'ignored', 'detail': 'Not an item: the game answering a command.'}, status=status.HTTP_200_OK)
+    if GOLD.search(name):
+        return Response({'status': 'ignored', 'detail': 'Not an item: money.'}, status=status.HTTP_200_OK)
     if not name or not data.get('parent_room'):
         raise ValidationError({'short': ['An item seen in a room needs its name and the room.']})
     key = item_match.normalize(name)

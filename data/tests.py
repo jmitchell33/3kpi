@@ -1356,6 +1356,10 @@ class AreaSummaryTests(ApiTestBase):
         res = self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'monster_short': 'A fat turkey',
                                               'short': 'Hmm... There does not appear to be a corpse here'}, format='json')
         self.assertEqual(res.data['status'], 'ignored')
+        # Nor is money on the floor
+        res = self.client.post('/api/item/', {'roomID': '1234', 'parent_area': 'Mystic Forest', 'short': 'A small pile of gold coins'},
+                               format='json')
+        self.assertEqual(res.data['status'], 'ignored')
         m = self.client.get(f'/api/area/{self.area.id}/summary/').data['monsters'][0]
         self.assertEqual((m['kills'], m['class_max'], m['coins_avg'], m['hp_avg'], m['hp_max'], m['carries']),
                          (2, 700, 20, 1000, 1100, [{'name': 'A waddle', 'item': None}]))
