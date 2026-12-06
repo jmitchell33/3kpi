@@ -1384,6 +1384,10 @@ class UnseenTests(ApiTestBase):
         self.auth()
         self.client.post('/api/room/', {'roomID': '1', 'parent_area': 'Pinnacle'}, format='json')
         self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['vnums'], [2])
+        # Monsters with no description yet are listed for examining, ones with one aren't
+        models.Monster.objects.create(short='A bored guard', parent_area=pinnacle)
+        models.Monster.objects.create(short='A busy guard', parent_area=pinnacle, description='Busy.')
+        self.assertEqual(self.client.get('/api/room/vnum/1/unseen/').data['undescribed'], ['A bored guard'])
         areas = {a['name']: a for a in self.client.get('/api/area/unseen/').data}
         self.assertEqual((areas['Pinnacle']['seen'], areas['Pinnacle']['unseen'], areas['Pinnacle']['first_unseen']), (1, 1, 2))
         self.assertEqual(self.client.get(f'/api/area/{pinnacle.id}/map/').data['visited'], [1])
