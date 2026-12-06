@@ -455,10 +455,11 @@ function SeenItem({ it }) {
 function RoomNouns({ details }) {
   const nouns = Object.entries(details?.nouns || {})
   const revealed = details?.revealed || []
-  if (!nouns.length && !revealed.length && !details?.search) return null
+  if (!nouns.length && !revealed.length && !details?.search && !details?.dark) return null
   return (
     <div className="map-nouns">
       <div className="map-seen-title">Things here</div>
+      {details?.dark && <p className="map-noun-search">Too dark to see anything here (It is too dark.). Only the map knows this room.</p>}
       {revealed.length > 0 && (
         <p className="map-revealed">Turned up after examining and searching: {revealed.join(', ')}</p>
       )}

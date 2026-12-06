@@ -712,6 +712,9 @@ def _room_details(data):
                 del entry['search']
     if revealed:
         out['revealed'] = [name for _, name in sorted(revealed) if name]
+    # A room too dark to see in (It is too dark.): 3kdb knows it only from the map
+    if str(data.pop('dark', '')).strip().lower() in ('1', 'true', 'yes'):
+        out['dark'] = True
     return out
 
 
@@ -724,6 +727,8 @@ def _merge_room_details(old, new):
     for name in new.get('revealed', []):
         if name not in merged['revealed']:
             merged['revealed'].append(name)
+    if new.get('dark') or (old or {}).get('dark'):
+        merged['dark'] = True
     return merged
 
 

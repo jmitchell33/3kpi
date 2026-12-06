@@ -1480,3 +1480,15 @@ class FightTests(ApiTestBase):
         self.assertEqual(models.MonsterFight.objects.filter(monster=mob).count(), 2)
         self.assertEqual(self.client.get(f'/api/monster/{mob.id}/').data['short_name'], 'Vesperia')
 
+
+class DarkRoomTests(ApiTestBase):
+    def test_dark_room_kept_and_description_not_wiped(self):
+        self.auth()
+        self.client.post('/api/room/', {'roomID': '41274', 'room_short': 'Darkness', 'dark': '1'}, format='json')
+        room = models.Room.objects.get(roomID=41274)
+        self.assertTrue(room.room_details.get('dark'))
+        room.room_long = 'A glen.'
+        room.save()
+        self.client.post('/api/room/', {'roomID': '41274', 'room_short': 'Darkness', 'dark': '1'}, format='json')
+        room.refresh_from_db()
+        self.assertEqual((room.room_long, room.room_details.get('dark')), ('A glen.', True))
