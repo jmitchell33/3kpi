@@ -1371,6 +1371,41 @@ class PsychicImpressionTests(ApiTestBase):
         self.assertEqual(page['impression']['defense']['Burning'], '<----')
 
 
+class BioScanTests(ApiTestBase):
+    # Martyr's genscan gardener, as 3kdb sends it
+    GARDENER = ['[Bio Scanner: A Gardener               ]', '[Overall:   470][ATK:   490][DEF:   442]',
+                '[Accuracy:  90%][     Toxin][Disruptive]', '[Comp Bonus:     UltraMax     ]',
+                '[Damage Bonus:   Max          ]', '[Of Enemies Scanned:   Top 10%]', '[Anomalies]',
+                '[Fear: Y ] [Peace: Y ] [Slow: Y ]', '[Stun: Y ] [Alignment: Neut ]', '[HitAround: N ] [Specials: N ]',
+                '[Hunts: N ] [Wanders: Y ]', '[NoWimpy: N ] [NoQuit: N ]', '[Prop Comp Bonus:     UltraMax     ]']
+
+    def post(self, lines):
+        self.auth()
+        return self.client.post('/api/monster/', {'parent_area': 'Mystic Forest', 'short': 'A Gardener',
+                                                  **{f'gs_{n}': l for n, l in enumerate(lines, 1)}}, format='json')
+
+    def test_parsed(self):
+        from data import item_parse
+        gs = item_parse.parse_bio_scan(self.GARDENER)
+        f = gs['fields']
+        self.assertEqual(gs['name'], 'A Gardener')
+        self.assertEqual((f['Overall'], f['ATK'], f['DEF'], f['Accuracy']), (470, 490, 442, '90%'))
+        self.assertEqual(gs['damage'], ['Toxin', 'Disruptive'])
+        self.assertEqual((f['Comp Bonus'], f['Of Enemies Scanned'], f['Prop Comp Bonus']), ('UltraMax', 'Top 10%', 'UltraMax'))
+        self.assertEqual((f['Fear'], f['HitAround'], f['Wanders'], f['Alignment']), (True, False, True, 'Neut'))
+        self.assertNotIn('Anomalies', f)
+
+    def test_kept_on_the_monster(self):
+        self.assertEqual(self.post(self.GARDENER).status_code, 404)
+        mob = models.Monster.objects.create(short='A Gardener', parent_area=self.area, description='A gardener.')
+        self.post(self.GARDENER)
+        self.post([self.GARDENER[0], '[Overall:   471][ATK:   490][DEF:   444]'] + self.GARDENER[2:])
+        gs = models.Monster.objects.get(pk=mob.pk).scan
+        self.assertEqual((gs['fields']['Overall'], gs['overall_seen'], gs['scans']), (471, [470, 471], 2))
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+        self.assertEqual(self.client.get(f'/api/monster/{mob.pk}/').data['scan']['damage'], ['Toxin', 'Disruptive'])
+
+
 class EternalScreensTests(ApiTestBase):
     def test_eternal_screens(self):
         from data import character_parse

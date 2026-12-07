@@ -205,6 +205,10 @@ class Monster(models.Model):
     # "impressions": how many}
     impression = models.JSONField(default=dict, blank=True)
     impression_updated = models.DateTimeField(null=True, blank=True)
+    # A Gentech bio scan of it: {"name", "fields": {"Overall": 470, "ATK": 490, "Accuracy": "90%", "Fear": true,
+    # "Alignment": "Neut", ...}, "damage": ["Toxin", "Disruptive"], "overall_seen", "lines", "scans": how many}
+    scan = models.JSONField(default=dict, blank=True)
+    scan_updated = models.DateTimeField(null=True, blank=True)
     # Set on save from monster_fingerprint(). Seeing the same monster again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 

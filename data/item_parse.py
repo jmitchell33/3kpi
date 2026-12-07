@@ -524,3 +524,60 @@ def merge_psychic_impression(old, new):
     merged['impressions'] = old.get('impressions', 0) + 1
     return merged
 
+
+
+# A Gentech bio scan, its lines as the game shows them:
+#   [Bio Scanner: A Gardener               ]
+#   [Overall:   470][ATK:   490][DEF:   442]
+#   [Accuracy:  90%][     Toxin][Disruptive]
+#   [Comp Bonus:     UltraMax     ]
+#   [Of Enemies Scanned:   Top 10%]
+#   [Anomalies]
+#   [Fear: Y ] [Peace: Y ] [Slow: Y ]
+#   [Stun: Y ] [Alignment: Neut ]
+SCAN_BOX = re.compile(r'\[([^\[\]]*)\]')
+
+
+def parse_bio_scan(lines):
+    """A Gentech bio scan of a monster: each [Label: value] as a field (numbers as numbers, Y and N as
+    true and false), the two damage kinds after its accuracy, and the lines as sent."""
+    out = {'fields': {}, 'damage': [], 'lines': []}
+    for raw in lines:
+        line = ' '.join(str(raw).split())
+        if not line:
+            continue
+        out['lines'].append(line)
+        boxes = [b.strip() for b in SCAN_BOX.findall(line)]
+        after_accuracy = False
+        for box in boxes:
+            label, sep, value = box.partition(':')
+            if not sep:
+                # A damage kind after Accuracy, or the Anomalies header
+                if after_accuracy and box:
+                    out['damage'].append(box)
+                continue
+            label, value = label.strip(), ' '.join(value.split())
+            if label == 'Bio Scanner':
+                out['name'] = value
+                continue
+            if label == 'Accuracy':
+                after_accuracy = True
+            if value in ('Y', 'N'):
+                value = value == 'Y'
+            elif re.fullmatch(r'\d+', value):
+                value = int(value)
+            out['fields'][label] = value
+    return out
+
+
+def merge_bio_scan(old, new):
+    """The new scan, keeping every Overall seen and how many scans there have been."""
+    old = old or {}
+    merged = dict(new)
+    seen = list(old.get('overall_seen', []))
+    overall = new.get('fields', {}).get('Overall')
+    if overall is not None and overall not in seen:
+        seen.append(overall)
+    merged['overall_seen'] = sorted(seen)
+    merged['scans'] = old.get('scans', 0) + 1
+    return merged

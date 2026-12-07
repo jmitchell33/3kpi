@@ -74,6 +74,8 @@ export default function MonsterPage({ id }) {
 
       <PsychicImpression pi={mob.impression} />
 
+      <BioScan gs={mob.scan} />
+
       <Fights f={mob.fights} />
 
       <section className="section">
@@ -198,6 +200,43 @@ function PsychicImpression({ pi }) {
       <p className="section-note">
         {pi.impressions > 1 && `From ${pi.impressions} impressions. `}
         {ratings.length > 1 && `Ratings seen: ${ratings.join(', ')}.`}
+      </p>
+    </section>
+  )
+}
+// A Gentech bio scan: its overall, attack and defence scores, accuracy and damage kinds, bonuses, and its
+// anomalies (Fear, Stun ... as Yes or No)
+const SCAN_TOP = ['Overall', 'ATK', 'DEF', 'Accuracy', 'Comp Bonus', 'Damage Bonus', 'Prop Comp Bonus', 'Of Enemies Scanned']
+function BioScan({ gs }) {
+  if (!gs || !gs.scans) {
+    return (
+      <section className="section">
+        <h2 className="section-title">Bio Scan</h2>
+        <p className="room-empty">No bio scan yet. A Gentech genscan on it adds one.</p>
+      </section>
+    )
+  }
+  const f = gs.fields || {}
+  const show = v => (v === true ? 'Yes' : v === false ? 'No' : v)
+  const top = SCAN_TOP.filter(k => f[k] != null)
+  const rest = Object.keys(f).filter(k => !SCAN_TOP.includes(k))
+  const seen = gs.overall_seen || []
+  return (
+    <section className="section">
+      <h2 className="section-title">Bio Scan</h2>
+      <dl className="facts">
+        {top.map(k => <div key={k}><dt>{k}</dt><dd>{show(f[k])}</dd></div>)}
+        {gs.damage?.length > 0 && <div><dt>Damage</dt><dd>{gs.damage.join(', ')}</dd></div>}
+      </dl>
+      {rest.length > 0 && (
+        <>
+          <h3 className="sub-title">Anomalies</h3>
+          <dl className="facts">{rest.map(k => <div key={k}><dt>{k}</dt><dd>{show(f[k])}</dd></div>)}</dl>
+        </>
+      )}
+      <p className="section-note">
+        {gs.scans > 1 && `From ${gs.scans} scans. `}
+        {seen.length > 1 && `Overall seen: ${seen.join(', ')}.`}
       </p>
     </section>
   )

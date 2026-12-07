@@ -524,6 +524,10 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         pi_lines = character_parse.numbered(data, 'pi')
         if pi_lines:
             return self._psychic_impression(data, pi_lines)
+        # A Gentech bio scan (gs_1 ...): the same
+        gs_lines = character_parse.numbered(data, 'gs')
+        if gs_lines:
+            return self._bio_scan(data, gs_lines)
         # A fight report (fight_rounds, fight_xp ...): kept on the monster, not a sighting
         if any(key.startswith('fight_') for key in data):
             return self._fight(data)
@@ -639,6 +643,13 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         mob.impression = item_parse.merge_psychic_impression(mob.impression, item_parse.parse_psychic_impression(pi_lines))
         mob.impression_updated = timezone.now()
         mob.save(update_fields=['impression', 'impression_updated'])
+        return _result(mob, created=False)
+
+    def _bio_scan(self, data, gs_lines):
+        mob = self._named_monster(data, 'bio scan')
+        mob.scan = item_parse.merge_bio_scan(mob.scan, item_parse.parse_bio_scan(gs_lines))
+        mob.scan_updated = timezone.now()
+        mob.save(update_fields=['scan', 'scan_updated'])
         return _result(mob, created=False)
 
     def _thought_wave(self, data, tw_lines):
