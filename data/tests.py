@@ -1333,12 +1333,30 @@ class PsychicImpressionTests(ApiTestBase):
             'Jagged    ---->     Smooth    ---->     Burning   ---->', 'Basic attributes: Wanders  Neutral',
             'Special Attacks: 1', '1 Putrid        ===----------------------',
             'Immunities: Stun  Life Drain', 'Overall Assessment Rating: holy shit'])
-        self.assertEqual(pi['offense'], {'filled': 25, 'of': 25, 'over': True})
-        self.assertEqual(pi['melee']['Putrid'], {'filled': 25, 'of': 25, 'over': True})
+        self.assertEqual(pi['offense'], {'filled': 25, 'of': 25, 'over': True, 'stars': 1})
+        self.assertEqual(pi['melee']['Putrid'], {'filled': 25, 'of': 25, 'over': True, 'stars': 1})
         self.assertEqual(pi['defense']['Burning'], '---->')
         self.assertEqual(pi['specials'], [{'n': 1, 'kind': 'Putrid', 'risk': {'filled': 3, 'of': 25}}])
         self.assertEqual(pi['attributes']['Immunities'], 'Stun Life Drain')
         self.assertEqual(pi['attributes']['Basic attributes'], 'Wanders Neutral')
+
+    def test_past_the_scale(self):
+        # Lost Soul: a bar running into *****, every defence *****, and the immunities line joined back up
+        from data import item_parse
+        pi = item_parse.parse_psychic_impression([
+            'Average Offensive Assault Risk ==============================*****',
+            'Optimum Melee Assault Risk Per Swing:', 'Mental    =============================*',
+            'Defensive Capabilities:', 'Jagged    *****     Smooth    *****     Burning   *****',
+            'Glowing   *****', 'Advanced attributes: Spells/Specials  Critical Hits', 'Special Attacks: 2',
+            '1 Mental        =============================*', '2 Magical       =============================*',
+            'Special Defenses: Can Block',
+            'Damage Immunities: Jagged Smooth Burning Frigid Melting Energized Mental Magical Putrid Glowing',
+            'Overall Assessment Rating: holy shit'])
+        self.assertEqual(pi['offense'], {'filled': 30, 'of': 30, 'over': True, 'stars': 5})
+        self.assertEqual(pi['melee']['Mental'], {'filled': 29, 'of': 29, 'over': True, 'stars': 1})
+        self.assertEqual(pi['defense'], {'Jagged': '*****', 'Smooth': '*****', 'Burning': '*****', 'Glowing': '*****'})
+        self.assertEqual([sp['kind'] for sp in pi['specials']], ['Mental', 'Magical'])
+        self.assertTrue(pi['attributes']['Damage Immunities'].endswith('Putrid Glowing'))
 
     def test_kept_on_the_monster(self):
         self.assertEqual(self.post(self.CANCER).status_code, 404)

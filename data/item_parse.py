@@ -449,13 +449,13 @@ def merge_thought_wave(old, new):
 #    Jagged    |----     Smooth    |----     Burning   <----
 #   Basic attributes: Neutral
 #   Overall Assessment Rating: 1926.28
-PI_BAR = re.compile(r'^([=-]+)(\*?)$')
-PI_DEFENSE = re.compile(r'([A-Za-z]+)\s+([<>|=-]{5})(?=\s|$)')
+PI_BAR = re.compile(r'^([=-]+)(\**)$')
+PI_DEFENSE = re.compile(r'([A-Za-z]+)\s+([<>|=*-]{5})(?=\s|$)')
 
 
 def _pi_bar(text):
     """{'filled': 14, 'of': 25} from a bar of = and -, or None. A bar ending in * runs off the end of the
-    scale: over is True."""
+    scale: over is True, and stars how many there were (=====***** for Lost Soul)."""
     m = PI_BAR.match(text.strip())
     if not m:
         return None
@@ -463,6 +463,7 @@ def _pi_bar(text):
     out = {'filled': bar.count('='), 'of': len(bar)}
     if m.group(2):
         out['over'] = True
+        out['stars'] = len(m.group(2))
     return out
 
 
@@ -489,7 +490,7 @@ def parse_psychic_impression(lines):
             section = 'defense'
             continue
         if section == 'melee':
-            m = re.match(r'^([A-Za-z]+)\s+([=-]+\*?)$', line)
+            m = re.match(r'^([A-Za-z]+)\s+([=-]+\**)$', line)
             if m:
                 out['melee'][m.group(1)] = _pi_bar(m.group(2))
                 continue
@@ -498,7 +499,7 @@ def parse_psychic_impression(lines):
             if pairs:
                 out['defense'].update(dict(pairs))
                 continue
-        m = re.match(r'^(\d+) ([A-Za-z]+)\s+([=-]+\*?)$', line)
+        m = re.match(r'^(\d+) ([A-Za-z]+)\s+([=-]+\**)$', line)
         if m:
             out['specials'].append({'n': int(m.group(1)), 'kind': m.group(2), 'risk': _pi_bar(m.group(3))})
             continue
