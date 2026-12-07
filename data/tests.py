@@ -1285,6 +1285,74 @@ class ThoughtWaveTests(ApiTestBase):
         self.assertEqual(models.MonsterSighting.objects.count(), 0)
 
 
+class PsychicImpressionTests(ApiTestBase):
+    # Psyron's [pi cancer, as 3kdb sends it: the -- borders off, the === lines and title left out
+    CANCER = ['Average Offensive Assault Risk ==============-----------', 'Optimum Melee Assault Risk Per Swing:',
+              'Jagged    ===========--------------', 'Smooth    =========----------------',
+              'Burning   =========----------------', 'Defensive Capabilities:',
+              'Jagged    |----     Smooth    |----     Burning   <----',
+              'Frigid    <----     Melting   <----     Energized |----',
+              'Mental    <----     Magical   <----     Putrid    <----', 'Glowing   |----',
+              'Basic attributes: Neutral', 'Advanced attributes: Spells/Specials', 'Special Attacks: 1',
+              'Special Attributes: Fearless', 'Overall Assessment Rating: 1926.28']
+
+    def post(self, lines):
+        self.auth()
+        return self.client.post('/api/monster/', {'parent_area': 'Mystic Forest', 'short': 'Cancer the tradesman',
+                                                  **{f'pi_{n}': l for n, l in enumerate(lines, 1)}}, format='json')
+
+    def test_parsed(self):
+        from data import item_parse
+        pi = item_parse.parse_psychic_impression(self.CANCER)
+        self.assertEqual(pi['offense'], {'filled': 14, 'of': 25})
+        self.assertEqual(pi['melee']['Jagged'], {'filled': 11, 'of': 25})
+        self.assertEqual(len(pi['defense']), 10)
+        self.assertEqual((pi['defense']['Jagged'], pi['defense']['Burning'], pi['defense']['Glowing']), ('|----', '<----', '|----'))
+        self.assertEqual(pi['attributes']['Basic attributes'], 'Neutral')
+        self.assertEqual(pi['attributes']['Special Attacks'], '1')
+        self.assertEqual(pi['rating'], '1926.28')
+
+    def test_no_melee_and_odd_rating(self):
+        # Jenna: an empty offence bar, no melee lines. Cur: a rating that isn't a number
+        from data import item_parse
+        pi = item_parse.parse_psychic_impression([
+            'Average Offensive Assault Risk -------------------------', 'Optimum Melee Assault Risk Per Swing:',
+            'Jagged    -------------------------', 'Defensive Capabilities:', 'Jagged    --|--     Smooth    -|---',
+            'Overall Assessment Rating: holy shit'])
+        self.assertEqual(pi['offense'], {'filled': 0, 'of': 25})
+        self.assertEqual(pi['melee'], {'Jagged': {'filled': 0, 'of': 25}})
+        self.assertEqual(pi['defense'], {'Jagged': '--|--', 'Smooth': '-|---'})
+        self.assertEqual(pi['rating'], 'holy shit')
+
+    def test_specials_and_off_the_scale(self):
+        # Sylth's special attack lines, and A Gardener's bars and defences off the end of the scale
+        from data import item_parse
+        pi = item_parse.parse_psychic_impression([
+            'Average Offensive Assault Risk =========================*', 'Optimum Melee Assault Risk Per Swing:',
+            'Putrid    =========================*', 'Defensive Capabilities:',
+            'Jagged    ---->     Smooth    ---->     Burning   ---->', 'Basic attributes: Wanders  Neutral',
+            'Special Attacks: 1', '1 Putrid        ===----------------------',
+            'Immunities: Stun  Life Drain', 'Overall Assessment Rating: holy shit'])
+        self.assertEqual(pi['offense'], {'filled': 25, 'of': 25, 'over': True})
+        self.assertEqual(pi['melee']['Putrid'], {'filled': 25, 'of': 25, 'over': True})
+        self.assertEqual(pi['defense']['Burning'], '---->')
+        self.assertEqual(pi['specials'], [{'n': 1, 'kind': 'Putrid', 'risk': {'filled': 3, 'of': 25}}])
+        self.assertEqual(pi['attributes']['Immunities'], 'Stun Life Drain')
+        self.assertEqual(pi['attributes']['Basic attributes'], 'Wanders Neutral')
+
+    def test_kept_on_the_monster(self):
+        self.assertEqual(self.post(self.CANCER).status_code, 404)
+        mob = models.Monster.objects.create(short='Cancer the tradesman', parent_area=self.area, description='A man.')
+        self.post(self.CANCER)
+        self.post(self.CANCER[:-1] + ['Overall Assessment Rating: 1930.00'])
+        pi = models.Monster.objects.get(pk=mob.pk).impression
+        self.assertEqual((pi['rating'], pi['ratings_seen'], pi['impressions']), ('1930.00', ['1926.28', '1930.00'], 2))
+        self.assertEqual(models.Monster.objects.count(), 1)
+        self.assertEqual(models.MonsterSighting.objects.count(), 0)
+        page = self.client.get(f'/api/monster/{mob.pk}/').data
+        self.assertEqual(page['impression']['defense']['Burning'], '<----')
+
+
 class EternalScreensTests(ApiTestBase):
     def test_eternal_screens(self):
         from data import character_parse

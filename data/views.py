@@ -520,6 +520,10 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
         tw_lines = character_parse.numbered(data, 'tw')
         if tw_lines:
             return self._thought_wave(data, tw_lines)
+        # A Psicorps psychic impression (pi_1 ...): the same, kept on the monster already stored
+        pi_lines = character_parse.numbered(data, 'pi')
+        if pi_lines:
+            return self._psychic_impression(data, pi_lines)
         # A fight report (fight_rounds, fight_xp ...): kept on the monster, not a sighting
         if any(key.startswith('fight_') for key in data):
             return self._fight(data)
@@ -622,12 +626,23 @@ class MonsterDetail(SameAsAnotherOnEdit, viewsets.ModelViewSet):
             mob.save(update_fields=['short_name'])
         return _result(fight, created=True)
 
-    def _thought_wave(self, data, tw_lines):
+    def _named_monster(self, data, what):
         mobs = models.Monster.objects.filter(short=str(data.get('short', '')).strip()).order_by('-id')
         in_area = mobs.filter(parent_area__name=data.get('parent_area')) if data.get('parent_area') else mobs.none()
         mob = in_area.first() or mobs.first()
         if mob is None:
-            raise NotFound(f"No monster named '{data.get('short')}' to put the thought wave on. Post the monster first.")
+            raise NotFound(f"No monster named '{data.get('short')}' to put the {what} on. Post the monster first.")
+        return mob
+
+    def _psychic_impression(self, data, pi_lines):
+        mob = self._named_monster(data, 'psychic impression')
+        mob.impression = item_parse.merge_psychic_impression(mob.impression, item_parse.parse_psychic_impression(pi_lines))
+        mob.impression_updated = timezone.now()
+        mob.save(update_fields=['impression', 'impression_updated'])
+        return _result(mob, created=False)
+
+    def _thought_wave(self, data, tw_lines):
+        mob = self._named_monster(data, 'thought wave')
         ac = {kind: data.get(f'tw_ac_{kind}') for kind in item_parse.DAMAGE_TYPES}
         mob.evaluation = item_parse.merge_thought_wave(mob.evaluation, item_parse.parse_thought_wave(tw_lines, ac))
         mob.evaluation_updated = timezone.now()

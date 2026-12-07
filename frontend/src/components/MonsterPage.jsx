@@ -72,6 +72,8 @@ export default function MonsterPage({ id }) {
 
       <ThoughtWave ev={mob.evaluation} />
 
+      <PsychicImpression pi={mob.impression} />
+
       <Fights f={mob.fights} />
 
       <section className="section">
@@ -146,6 +148,56 @@ function ThoughtWave({ ev }) {
         {ev.best && <>Best defended against <span className="bonus-up">{ev.best}</span>. </>}
         {ev.weakest && <>Most susceptible to <span className="bonus-down">{ev.weakest}</span>. </>}
         {ev.waves > 1 && `From ${ev.waves} thought waves.`}
+      </p>
+    </section>
+  )
+}
+// A Psicorps psychic impression: its offensive risk and melee risk per swing as bars (filled out of the bar's
+// length), its defences as the game marks them on its scale, and its attributes and overall rating
+function PsychicImpression({ pi }) {
+  if (!pi || !pi.impressions) {
+    return (
+      <section className="section">
+        <h2 className="section-title">Psychic Impression</h2>
+        <p className="room-empty">No psychic impression yet. A Psicorps [pi on it adds one.</p>
+      </section>
+    )
+  }
+  const bar = b => (b ? `${b.filled} / ${b.of}${b.over ? ' and beyond' : ''}` : '—')
+  const melee = Object.entries(pi.melee || {})
+  const defense = Object.entries(pi.defense || {})
+  const specials = pi.specials || []
+  const attributes = Object.entries(pi.attributes || {}).filter(([k]) => k !== 'Overall Assessment Rating')
+  const ratings = pi.ratings_seen || []
+  return (
+    <section className="section">
+      <h2 className="section-title">Psychic Impression</h2>
+      <dl className="facts">
+        <div><dt>Overall rating</dt><dd>{pi.rating ?? '—'}</dd></div>
+        <div><dt>Offensive risk</dt><dd>{bar(pi.offense)}</dd></div>
+        {attributes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      {melee.length > 0 && (
+        <>
+          <h3 className="sub-title">Melee risk per swing</h3>
+          <dl className="facts">{melee.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{bar(v)}</dd></div>)}</dl>
+        </>
+      )}
+      {defense.length > 0 && (
+        <>
+          <h3 className="sub-title">Defences</h3>
+          <dl className="facts">{defense.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><code>{v}</code></dd></div>)}</dl>
+        </>
+      )}
+      {specials.length > 0 && (
+        <>
+          <h3 className="sub-title">Special attacks</h3>
+          <dl className="facts">{specials.map(sp => <div key={sp.n}><dt>{sp.n}. {sp.kind}</dt><dd>{bar(sp.risk)}</dd></div>)}</dl>
+        </>
+      )}
+      <p className="section-note">
+        {pi.impressions > 1 && `From ${pi.impressions} impressions. `}
+        {ratings.length > 1 && `Ratings seen: ${ratings.join(', ')}.`}
       </p>
     </section>
   )

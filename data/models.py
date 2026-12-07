@@ -200,6 +200,11 @@ class Monster(models.Model):
     # "ac_seen": {"Edged": [7, 8]}, "waves": how many}
     evaluation = models.JSONField(default=dict, blank=True)
     evaluation_updated = models.DateTimeField(null=True, blank=True)
+    # A Psicorps psychic impression of it: {"offense": {"filled", "of"}, "melee": {"Jagged": {...}},
+    # "defense": {"Jagged": "|----"}, "attributes": {label: value}, "rating", "ratings_seen", "lines",
+    # "impressions": how many}
+    impression = models.JSONField(default=dict, blank=True)
+    impression_updated = models.DateTimeField(null=True, blank=True)
     # Set on save from monster_fingerprint(). Seeing the same monster again updates this row
     fingerprint = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 

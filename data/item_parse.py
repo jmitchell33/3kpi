@@ -440,3 +440,86 @@ def merge_thought_wave(old, new):
     merged['waves'] = old.get('waves', 0) + 1
     return merged
 
+
+# A Psicorps psychic impression, its lines without the -- borders:
+#   Average Offensive Assault Risk ==============-----------
+#   Optimum Melee Assault Risk Per Swing:
+#    Jagged    ===========--------------
+#   Defensive Capabilities:
+#    Jagged    |----     Smooth    |----     Burning   <----
+#   Basic attributes: Neutral
+#   Overall Assessment Rating: 1926.28
+PI_BAR = re.compile(r'^([=-]+)(\*?)$')
+PI_DEFENSE = re.compile(r'([A-Za-z]+)\s+([<>|=-]{5})(?=\s|$)')
+
+
+def _pi_bar(text):
+    """{'filled': 14, 'of': 25} from a bar of = and -, or None. A bar ending in * runs off the end of the
+    scale: over is True."""
+    m = PI_BAR.match(text.strip())
+    if not m:
+        return None
+    bar = m.group(1)
+    out = {'filled': bar.count('='), 'of': len(bar)}
+    if m.group(2):
+        out['over'] = True
+    return out
+
+
+def parse_psychic_impression(lines):
+    """A Psicorps psychic impression of a monster: its offensive risk as a bar, its melee risk per swing
+    for each damage kind, its defence marks for each kind as the game draws them (<----, --|--), and its
+    labelled attributes and the bar of each special attack (1 Putrid ===---), with the lines as sent."""
+    out = {'melee': {}, 'defense': {}, 'attributes': {}, 'specials': [], 'lines': []}
+    section = None
+    for raw in lines:
+        line = ' '.join(str(raw).split())
+        if not line or set(line) <= {'=', '-'} or line.startswith('Psychic Impressions for'):
+            continue
+        out['lines'].append(line)
+        m = re.match(r'^Average Offensive Assault Risk\s*(\S*)$', line)
+        if m:
+            out['offense'] = _pi_bar(m.group(1)) if m.group(1) else None
+            section = None
+            continue
+        if line.startswith('Optimum Melee Assault Risk'):
+            section = 'melee'
+            continue
+        if line.startswith('Defensive Capabilities'):
+            section = 'defense'
+            continue
+        if section == 'melee':
+            m = re.match(r'^([A-Za-z]+)\s+([=-]+\*?)$', line)
+            if m:
+                out['melee'][m.group(1)] = _pi_bar(m.group(2))
+                continue
+        if section == 'defense':
+            pairs = PI_DEFENSE.findall(line)
+            if pairs:
+                out['defense'].update(dict(pairs))
+                continue
+        m = re.match(r'^(\d+) ([A-Za-z]+)\s+([=-]+\*?)$', line)
+        if m:
+            out['specials'].append({'n': int(m.group(1)), 'kind': m.group(2), 'risk': _pi_bar(m.group(3))})
+            continue
+        m = re.match(r'^([A-Za-z][A-Za-z ]*?):\s*(.+)$', line)
+        if m:
+            out['attributes'][m.group(1)] = m.group(2)
+            section = None
+    rating = out['attributes'].get('Overall Assessment Rating')
+    if rating is not None:
+        out['rating'] = rating
+    return out
+
+
+def merge_psychic_impression(old, new):
+    """The new impression, keeping every rating seen and how many there have been."""
+    old = old or {}
+    merged = dict(new)
+    ratings = list(old.get('ratings_seen', []))
+    if new.get('rating') and new['rating'] not in ratings:
+        ratings.append(new['rating'])
+    merged['ratings_seen'] = ratings
+    merged['impressions'] = old.get('impressions', 0) + 1
+    return merged
+

@@ -182,6 +182,7 @@ class MonsterDetailSerializer(MonsterSerializer):
 
     class Meta(MonsterSerializer.Meta):
         fields = MonsterSerializer.Meta.fields + ('area', 'lore', 'lore_updated', 'evaluation', 'evaluation_updated',
+                                                  'impression', 'impression_updated',
                                                   'sightings', 'carries', 'fights')
 
     fights = serializers.SerializerMethodField()
